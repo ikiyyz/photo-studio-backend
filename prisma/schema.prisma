@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum StudioCategory {
+    STUDIO_BERDUA
+    STUDIO_BEREMPAT
+    STUDIO_BESAR
+}
+
+enum PaymentMethod {
+    TRANSFER_BANK
+}
+
+enum PaymentStatus {
+    PENDING
+    COMPLETED
+    FAILED
+}
+
+model User {
+    id        String    @id @default(uuid())
+    name      String
+    email     String    @unique
+    password  String
+    bookings  Booking[]
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+}
+
+model Studio {
+    id              String         @id @default(uuid())
+    name            String
+    description     String?
+    images          String[]
+    category        StudioCategory
+    pricePerSession Int
+    openingHours    String
+    schedules       Schedule[]
+    createdAt       DateTime       @default(now())
+    updatedAt       DateTime       @updatedAt
+}
+
+model Schedule {
+    id        String    @id @default(uuid())
+    studio    Studio    @relation(fields: [studioId], references: [id])
+    studioId  String
+    date      DateTime
+    startTime DateTime
+    endTime   DateTime
+    available Boolean
+    bookings  Booking[]
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @updatedAt
+}
+
+model Booking {
+    id                  String               @id @default(uuid())
+    schedule            Schedule             @relation(fields: [scheduleId], references: [id])
+    scheduleId          String
+    user                User                 @relation(fields: [userId], references: [id])
+    userId              String
+    name                String
+    email               String?
+    phoneNumber         String?
+    numberOfPeople      Int
+    paymentMethod       PaymentMethod
+    paymentStatus       PaymentStatus
+    transferCode        String?
+    paymentReminder     PaymentReminder?
+    bookingConfirmation BookingConfirmation?
+    createdAt           DateTime             @default(now())
+    updatedAt           DateTime             @updatedAt
+}
+
+model PaymentReminder {
+    id        String   @id @default(uuid())
+    booking   Booking  @relation(fields: [bookingId], references: [id])
+    bookingId String   @unique
+    sentAt    DateTime
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
+model BookingConfirmation {
+    id        String   @id @default(uuid())
+    booking   Booking  @relation(fields: [bookingId], references: [id])
+    bookingId String   @unique
+    sentAt    DateTime
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
