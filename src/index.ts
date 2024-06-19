@@ -2,8 +2,11 @@ import express from "express";
 import dotenv from "dotenv";
 import registerRouter from "./routes/register";
 import loginRouter from "./routes/login";
-import usersRouter from "./routes/users";
-import studiosRouter from "./routes/studios";
+import usersRoutes from "./routes/userRoutes";
+import studiosRoutes from "./routes/studioRoutes";
+import scheduleRoutes from "./routes/scheduleRoutes";
+import bookingRoutes from "./routes/bookingRoutes";
+import bookingConfirmationRoutes from "./routes/bookingConfirmationRoutes";
 
 dotenv.config();
 
@@ -14,8 +17,11 @@ app.use(express.json());
 
 app.use("/", registerRouter);
 app.use("/", loginRouter);
-app.use("/", usersRouter);
-app.use("/", studiosRouter);
+app.use("/", usersRoutes);
+app.use("/", studiosRoutes);
+app.use("/", scheduleRoutes);
+app.use("/", bookingRoutes);
+app.use("/", bookingConfirmationRoutes);
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);

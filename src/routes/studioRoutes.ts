@@ -4,7 +4,9 @@ import {
   getStudioById,
   getSchedulesByStudioId,
   createStudio,
-} from "../service/studios.service";
+  updateStudio,
+  deleteStudio,
+} from "../service/studioService";
 
 const router = express.Router();
 
@@ -20,12 +22,8 @@ router.get("/studios", async (req: Request, res: Response) => {
 
 router.get("/studios/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
-
   try {
     const studio = await getStudioById(id);
-    if (!studio) {
-      return res.status(404).json({ message: "Studio not found" });
-    }
     res.json(studio);
   } catch (error) {
     console.error("Error fetching studio:", error);
@@ -33,9 +31,8 @@ router.get("/studios/:id", async (req: Request, res: Response) => {
   }
 });
 
-router.get("/studio/:id/schedules", async (req: Request, res: Response) => {
+router.get("/studios/:id/schedules", async (req: Request, res: Response) => {
   const { id } = req.params;
-
   try {
     const schedules = await getSchedulesByStudioId(id);
     res.json(schedules);
@@ -48,9 +45,8 @@ router.get("/studio/:id/schedules", async (req: Request, res: Response) => {
 router.post("/studios", async (req: Request, res: Response) => {
   const { name, description, images, category, pricePerSession, openingHours } =
     req.body;
-
   try {
-    const newStudio = await createStudio({
+    const studio = await createStudio({
       name,
       description,
       images,
@@ -58,9 +54,40 @@ router.post("/studios", async (req: Request, res: Response) => {
       pricePerSession,
       openingHours,
     });
-    res.status(201).json(newStudio);
+    res.json(studio);
   } catch (error) {
     console.error("Error creating studio:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.put("/studios/:id", async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { name, description, images, category, pricePerSession, openingHours } =
+    req.body;
+  try {
+    const studio = await updateStudio(id, {
+      name,
+      description,
+      images,
+      category,
+      pricePerSession,
+      openingHours,
+    });
+    res.json(studio);
+  } catch (error) {
+    console.error("Error updating studio:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.delete("/studios/:id", async (req: Request, res: Response) => {
+  const { id } = req.params;
+  try {
+    await deleteStudio(id);
+    res.json({ message: "Studio deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting studio:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
