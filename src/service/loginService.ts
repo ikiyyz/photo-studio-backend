@@ -1,24 +1,27 @@
-import express, { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import prisma from "../lib/db";
 
-const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "your_super_secret_key_here";
 const JWT_EXPIRATION = "1h";
 
-router.post("/login", async (req: Request, res: Response) => {
-  const { email, password } = req.body;
-
+export async function authenticateUser(email: string, password: string) {
   try {
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      return res.status(400).json({ message: "Invalid email or password" });
+      return {
+        status: 400,
+        message:
+          "Invalid email. Please check your email address and try again.",
+      };
     }
 
     const isValidPassword = await bcrypt.compare(password, user.password);
     if (!isValidPassword) {
-      return res.status(400).json({ message: "Invalid email or password" });
+      return {
+        status: 400,
+        message: "Invalid password. Please check your password and try again.",
+      };
     }
 
     const token = jwt.sign(
@@ -27,12 +30,10 @@ router.post("/login", async (req: Request, res: Response) => {
       { expiresIn: JWT_EXPIRATION }
     );
 
-    res.json({ message: "Login successful", token });
+    return { status: 200, message: "Login successful", token };
   } catch (error) {
-    console.error("Error in login:", error);
+    console.error("Error in authenticateUser:", error);
 
-    res.status(500).json({ message: "Internal server error" });
+    return { status: 500, message: "Internal server error" };
   }
-});
-
-export default router;
+}

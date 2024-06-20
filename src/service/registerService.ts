@@ -1,25 +1,31 @@
-import express, { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import prisma from "../lib/db";
 
-const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || "your_super_secret_key_here";
 const JWT_EXPIRATION = "1h";
 
-router.post("/register", async (req: Request, res: Response) => {
-  const { name, email, password } = req.body;
-
+export async function registerUser(
+  name: string,
+  email: string,
+  password: string
+) {
   try {
     if (!name || !email || !password) {
-      return res
-        .status(400)
-        .json({ message: "Name, email, and password are required" });
+      return {
+        status: 400,
+        message:
+          "Name, email, and password are required. Please provide all required fields.",
+      };
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
-      return res.status(400).json({ message: "User already exists" });
+      return {
+        status: 400,
+        message:
+          "User with this email already exists. Please use a different email or login.",
+      };
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -38,15 +44,15 @@ router.post("/register", async (req: Request, res: Response) => {
       { expiresIn: JWT_EXPIRATION }
     );
 
-    res.json({
+    return {
+      status: 200,
       message: "User registered successfully",
       user: { id: newUser.id, name: newUser.name, email: newUser.email },
       token,
-    });
+    };
   } catch (error) {
-    console.error("Error in registration:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-});
+    console.error("Error in registerUser:", error);
 
-export default router;
+    return { status: 500, message: "Internal server error" };
+  }
+}

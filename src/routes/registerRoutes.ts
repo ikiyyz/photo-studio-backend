@@ -1,0 +1,23 @@
+import express, { Request, Response } from "express";
+import { registerUser } from "../service/registerService";
+
+const router = express.Router();
+
+router.post("/register", async (req: Request, res: Response) => {
+  const { name, email, password } = req.body;
+
+  try {
+    const result = await registerUser(name, email, password);
+    return res.status(result.status).json({
+      message: result.message,
+      user: result.user,
+      token: result.token,
+    });
+  } catch (error) {
+    console.error("Error in registration:", error);
+
+    return res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+export default router;
