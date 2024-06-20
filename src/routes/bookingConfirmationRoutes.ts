@@ -7,6 +7,10 @@ const router = express.Router();
 router.post("/booking-confirmations", async (req: Request, res: Response) => {
   const { bookingId } = req.body;
 
+  if (!bookingId) {
+    return res.status(400).json({ error: "Booking ID is required" });
+  }
+
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
@@ -19,18 +23,26 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
 
     const userEmail = booking.user.email;
 
-    await sendBookingConfirmationEmail(userEmail, bookingId);
+    const result = await sendBookingConfirmationEmail(userEmail, bookingId);
 
-    return res
-      .status(200)
+    if (result.status === "already_sent") {
+      return res.status(200).json({
+        message: "Booking confirmation already sent for this booking",
+        bookingConfirmation: result.bookingConfirmation,
+        emailSent: result.emailSent,
+      });
+    }
 
-      .json({ message: "Booking confirmation sent successfully" });
+    res.status(201).json({
+      message: "Booking confirmation sent successfully",
+      bookingConfirmation: result.bookingConfirmation,
+      emailSent: result.emailSent,
+      emailInfo: result.emailInfo,
+    });
   } catch (error) {
     console.error("Error sending booking confirmation:", error);
-    return res
-      .status(500)
 
-      .json({ error: "Failed to send booking confirmation" });
+    res.status(500).json({ error: "Failed to send booking confirmation" });
   }
 });
 
