@@ -11,7 +11,7 @@ Welcome to the Photo Studio Booking Application, where users can conveniently bo
 - **Booking Confirmation and Reminder**: Users receive booking confirmation and payment reminders via email.
 - **Booking Management**: Users can view and manage their booking statuses.
 
-## Database Design Schema
+## Database Design ERD
 
 ![ERD](./assets/foto-studio-erd.svg)
 

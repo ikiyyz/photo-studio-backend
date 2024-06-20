@@ -1,87 +1,88 @@
+CREATE TYPE "StudioCategory" AS ENUM (
+  'STUDIO_BERDUA',
+  'STUDIO_BEREMPAT',
+  'STUDIO_BESAR'
+);
+
+CREATE TYPE "PaymentMethod" AS ENUM (
+  'TRANSFER_BANK'
+);
+
+CREATE TYPE "PaymentStatus" AS ENUM (
+  'PENDING',
+  'COMPLETED',
+  'FAILED'
+);
+
 CREATE TABLE "User" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "name" varchar,
-  "email" varchar UNIQUE,
-  "password" varchar,
-  "bookings" booking,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "name" String,
+  "email" String UNIQUE,
+  "password" String,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
 CREATE TABLE "Studio" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "name" varchar,
-  "description" varchar,
-  "images" varchar[],
-  "category" varchar,
-  "price_per_session" int,
-  "opening_hours" varchar,
-  "schedules" schedule,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "name" String,
+  "description" String,
+  "images" String[],
+  "category" StudioCategory,
+  "pricePerSession" Int,
+  "openingHours" String,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
 CREATE TABLE "Schedule" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "studio_id" varchar,
-  "date" datetime,
-  "start_time" datetime,
-  "end_time" datetime,
-  "available" boolean,
-  "bookings" booking,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "studioId" String,
+  "date" DateTime,
+  "startTime" DateTime,
+  "endTime" DateTime,
+  "available" Boolean,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
 CREATE TABLE "Booking" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "schedule_id" varchar,
-  "user_id" varchar,
-  "name" varchar,
-  "email" varchar,
-  "phone_number" varchar,
-  "number_of_people" int,
-  "payment_method" varchar,
-  "payment_status" varchar,
-  "transfer_code" varchar,
-  "payment_reminder" varchar,
-  "booking_confirmation" varchar,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "scheduleId" String,
+  "userId" String,
+  "name" String,
+  "email" String,
+  "phoneNumber" String,
+  "numberOfPeople" Int,
+  "paymentMethod" PaymentMethod,
+  "paymentStatus" PaymentStatus,
+  "transferCode" String,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
 CREATE TABLE "PaymentReminder" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "booking_id" varchar UNIQUE,
-  "sent_at" datetime,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "bookingId" String UNIQUE,
+  "sentAt" DateTime,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
 CREATE TABLE "BookingConfirmation" (
-  "id" varchar PRIMARY KEY DEFAULT 'uuid()',
-  "booking_id" varchar UNIQUE,
-  "sent_at" datetime,
-  "created_at" datetime DEFAULT 'now()',
-  "updated_at" datetime DEFAULT 'now()'
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "bookingId" String UNIQUE,
+  "sentAt" DateTime,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
 );
 
-ALTER TABLE "User" ADD FOREIGN KEY ("bookings") REFERENCES "Booking" ("user_id");
+ALTER TABLE "Schedule" ADD FOREIGN KEY ("studioId") REFERENCES "Studio" ("id");
 
-ALTER TABLE "Studio" ADD FOREIGN KEY ("schedules") REFERENCES "Schedule" ("studio_id");
+ALTER TABLE "Booking" ADD FOREIGN KEY ("scheduleId") REFERENCES "Schedule" ("id");
 
-ALTER TABLE "Schedule" ADD FOREIGN KEY ("studio_id") REFERENCES "Studio" ("id");
+ALTER TABLE "Booking" ADD FOREIGN KEY ("userId") REFERENCES "User" ("id");
 
-ALTER TABLE "Schedule" ADD FOREIGN KEY ("bookings") REFERENCES "Booking" ("schedule_id");
+ALTER TABLE "PaymentReminder" ADD FOREIGN KEY ("bookingId") REFERENCES "Booking" ("id");
 
-ALTER TABLE "Booking" ADD FOREIGN KEY ("schedule_id") REFERENCES "Schedule" ("id");
-
-ALTER TABLE "Booking" ADD FOREIGN KEY ("user_id") REFERENCES "User" ("id");
-
-ALTER TABLE "Booking" ADD FOREIGN KEY ("payment_reminder") REFERENCES "PaymentReminder" ("id");
-
-ALTER TABLE "Booking" ADD FOREIGN KEY ("booking_confirmation") REFERENCES "BookingConfirmation" ("id");
-
-ALTER TABLE "PaymentReminder" ADD FOREIGN KEY ("booking_id") REFERENCES "Booking" ("id");
-
-ALTER TABLE "BookingConfirmation" ADD FOREIGN KEY ("booking_id") REFERENCES "Booking" ("id");
+ALTER TABLE "BookingConfirmation" ADD FOREIGN KEY ("bookingId") REFERENCES "Booking" ("id");
