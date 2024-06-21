@@ -7,6 +7,12 @@ router.post("/login", async (req: Request, res: Response) => {
   const { email, password } = req.body;
 
   try {
+    if (!email || !password) {
+      return res
+        .status(400)
+        .json({ message: "Email and password are required." });
+    }
+
     const result = await authenticateUser(email, password);
     return res
       .status(result.status)
