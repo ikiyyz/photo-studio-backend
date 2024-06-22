@@ -10,7 +10,7 @@ router.post("/login", async (req: Request, res: Response) => {
     if (!email || !password) {
       return res
         .status(400)
-        .json({ message: "Email and password are required." });
+        .json({ message: "Email dan kata sandi diperlukan." });
     }
 
     const result = await authenticateUser(email, password);
@@ -20,7 +20,7 @@ router.post("/login", async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Error in login:", error);
 
-    return res.status(500).json({ message: "Internal server error" });
+    return res.status(500).json({ message: "Kesalahan server internal" });
   }
 });
 

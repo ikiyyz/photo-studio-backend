@@ -15,7 +15,7 @@ export async function registerUser(
       return {
         status: 400,
         message:
-          "Name, email, and password are required. Please provide all required fields.",
+          "Nama, email, dan kata sandi diperlukan. Mohon lengkapi semua bidang yang diperlukan.",
       };
     }
 
@@ -24,7 +24,7 @@ export async function registerUser(
       return {
         status: 400,
         message:
-          "User with this email already exists. Please use a different email or login.",
+          "Pengguna dengan email ini sudah ada. Mohon gunakan email lain atau masuk.",
       };
     }
 
@@ -46,13 +46,13 @@ export async function registerUser(
 
     return {
       status: 200,
-      message: "User registered successfully",
+      message: "Pendaftaran pengguna berhasil",
       user: { id: newUser.id, name: newUser.name, email: newUser.email },
       token,
     };
   } catch (error) {
-    console.error("Error in registerUser:", error);
+    console.error("Kesalahan dalam registerUser:", error);
 
-    return { status: 500, message: "Internal server error" };
+    return { status: 500, message: "Terjadi kesalahan pada server" };
   }
 }

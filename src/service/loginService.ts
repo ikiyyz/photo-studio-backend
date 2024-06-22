@@ -12,7 +12,7 @@ export async function authenticateUser(email: string, password: string) {
       return {
         status: 400,
         message:
-          "Invalid email. Please check your email address and try again.",
+          "Email tidak valid. Mohon periksa kembali alamat email Anda dan coba lagi.",
       };
     }
 
@@ -20,7 +20,8 @@ export async function authenticateUser(email: string, password: string) {
     if (!isValidPassword) {
       return {
         status: 400,
-        message: "Invalid password. Please check your password and try again.",
+        message:
+          "Kata sandi tidak valid. Mohon periksa kembali kata sandi Anda dan coba lagi.",
       };
     }
 
@@ -30,10 +31,10 @@ export async function authenticateUser(email: string, password: string) {
       { expiresIn: JWT_EXPIRATION }
     );
 
-    return { status: 200, message: "Login successful", token };
+    return { status: 200, message: "Login berhasil", token };
   } catch (error) {
     console.error("Error in authenticateUser:", error);
 
-    return { status: 500, message: "Internal server error" };
+    return { status: 500, message: "Kesalahan server internal" };
   }
 }
