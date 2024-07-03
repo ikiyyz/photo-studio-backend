@@ -1,6 +1,13 @@
 import nodemailer from "nodemailer";
 import prisma from "../lib/db";
+import { createPaymentReminder } from "./paymentReminderService";
 require("dotenv").config();
+
+enum PaymentStatus {
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  FAILED = "FAILED",
+}
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -12,11 +19,22 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export async function sendBookingConfirmationEmail(
-  email: string,
-  bookingId: string
-) {
+const emailCache: Set<string> = new Set();
+
+async function sendBookingConfirmationEmail(email: string, bookingId: string) {
   try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        schedule: { include: { studio: true } },
+        user: true,
+      },
+    });
+
+    if (!booking) {
+      throw new Error("Booking not found");
+    }
+
     const existingConfirmation = await prisma.bookingConfirmation.findUnique({
       where: { bookingId },
     });
@@ -26,46 +44,57 @@ export async function sendBookingConfirmationEmail(
         status: "already_sent",
         bookingConfirmation: existingConfirmation,
         emailSent: false,
-        message: "Booking confirmation already sent for this booking",
       };
     }
 
-    const booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: { user: true },
-    });
-
-    if (!booking) {
-      throw new Error("Booking not found");
+    if (emailCache.has(bookingId)) {
+      return {
+        status: "already_sent",
+        bookingConfirmation: null,
+        emailSent: false,
+      };
     }
 
-    const info = await transporter.sendMail({
+    const { schedule, user } = booking;
+    const { studio } = schedule;
+
+    const emailInfo = await transporter.sendMail({
       from: `"Foto Studio" <${process.env.EMAIL_USER}>`,
       to: email,
       subject: "Konfirmasi Booking Foto Studio",
       html: `
-        <p>Halo, Sahabat Foto Studio!</p>
-        <p>Terima kasih telah memilih Foto Studio untuk mengabadikan momen istimewa Anda. Booking Anda telah berhasil kami terima!</p>
-        <p>Booking ID: <strong>${bookingId}</strong></p>
+        <p>Halo, ${user.name}!</p>
+        <p>Terima kasih telah memilih Foto Studio untuk sesi foto Anda.</p>
+        <p>Berikut adalah detail booking Anda:</p>
+        <ul>
+          <li><strong>Tanggal Booking:</strong> ${booking.date.toLocaleDateString()}</li>
+          <li><strong>Jam Booking:</strong> ${booking.date.toLocaleTimeString()}</li>
+          <li><strong>Studio:</strong> ${studio.name}</li>
+          <li><strong>Harga:</strong> Rp ${studio.pricePerSession}</li>
+        </ul>
         <p>Pastikan untuk mempersiapkan diri dan membawa senyum terbaik Anda. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.</p>
         <p>Salam Hangat,<br/>Tim Foto Studio</p>
       `,
     });
 
-    console.log("Email konfirmasi booking terkirim: ", info.messageId);
-
     await prisma.bookingConfirmation.create({
       data: {
-        booking: { connect: { id: bookingId } },
+        bookingId,
         sentAt: new Date(),
       },
     });
 
+    emailCache.add(bookingId);
+
+    if (booking.paymentStatus === PaymentStatus.PENDING) {
+      await createPaymentReminder(bookingId);
+    }
+
     return {
       status: "created",
-      bookingConfirmation: booking.id,
+      bookingConfirmation: bookingId,
       emailSent: true,
-      emailInfo: info,
+      emailInfo: emailInfo,
     };
   } catch (error) {
     console.error("Error sending booking confirmation email:", error);
@@ -73,3 +102,5 @@ export async function sendBookingConfirmationEmail(
     throw new Error("Error sending booking confirmation email");
   }
 }
+
+export { sendBookingConfirmationEmail };

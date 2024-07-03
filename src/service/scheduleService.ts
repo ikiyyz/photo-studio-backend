@@ -31,20 +31,14 @@ export async function getScheduleById(id: string) {
 
 export async function createSchedule(data: {
   studioId: string;
-  date: Date;
-  startTime: Date;
-  endTime: Date;
   available: boolean;
 }) {
   try {
-    const { studioId, date, startTime, endTime, available } = data;
+    const { studioId, available } = data;
 
     const schedule = await prisma.schedule.create({
       data: {
         studioId,
-        date: new Date(date).toISOString(),
-        startTime: new Date(startTime).toISOString(),
-        endTime: new Date(endTime).toISOString(),
         available,
       },
     });
@@ -61,21 +55,15 @@ export async function updateSchedule(
   id: string,
   data: {
     studioId: string;
-    date: Date;
-    startTime: Date;
-    endTime: Date;
     available: boolean;
   }
 ) {
   try {
-    const { studioId, date, startTime, endTime, available } = data;
+    const { studioId, available } = data;
     const schedule = await prisma.schedule.update({
       where: { id },
       data: {
         studioId,
-        date: new Date(date).toISOString(),
-        startTime: new Date(startTime).toISOString(),
-        endTime: new Date(endTime).toISOString(),
         available,
       },
     });

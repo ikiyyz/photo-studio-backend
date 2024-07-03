@@ -38,9 +38,6 @@ CREATE TABLE "Studio" (
 CREATE TABLE "Schedule" (
   "id" String PRIMARY KEY DEFAULT (uuid()),
   "studioId" String,
-  "date" DateTime,
-  "startTime" DateTime,
-  "endTime" DateTime,
   "available" Boolean,
   "createdAt" DateTime DEFAULT (now()),
   "updatedAt" DateTime DEFAULT (now())
@@ -54,6 +51,7 @@ CREATE TABLE "Booking" (
   "email" String,
   "phoneNumber" String,
   "numberOfPeople" Int,
+  "date" DateTime,
   "paymentMethod" PaymentMethod,
   "paymentStatus" PaymentStatus,
   "transferCode" String,

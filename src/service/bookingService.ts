@@ -1,4 +1,11 @@
 import prisma from "../lib/db";
+import jwt from "jsonwebtoken";
+
+const JWT_SECRET = process.env.JWT_SECRET as string;
+
+enum PaymentMethod {
+  TRANSFER_BANK = "TRANSFER_BANK",
+}
 
 enum PaymentStatus {
   PENDING = "PENDING",
@@ -6,49 +13,79 @@ enum PaymentStatus {
   FAILED = "FAILED",
 }
 
-enum PaymentMethod {
-  TRANSFER_BANK = "TRANSFER_BANK",
-}
-
-export async function createBooking(data: {
-  scheduleId: string;
-  userId: string;
-  name: string;
-  email: string;
-  phoneNumber: string;
-  numberOfPeople: number;
-  paymentMethod: PaymentMethod;
-  transferCode: string;
-}) {
+export async function createBooking(
+  token: string,
+  data: {
+    scheduleId: string;
+    name: string;
+    email: string;
+    phoneNumber: string;
+    numberOfPeople: number;
+    date: string;
+    paymentMethod: PaymentMethod;
+    transferCode: string;
+  }
+) {
   try {
-    const {
-      scheduleId,
-      userId,
-      name,
-      email,
-      phoneNumber,
-      numberOfPeople,
-      paymentMethod,
-      transferCode,
-    } = data;
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    const { userId } = decoded;
+
+    const schedule = await prisma.schedule.findUnique({
+      where: { id: data.scheduleId },
+      include: { studio: true },
+    });
+
+    if (!schedule || !schedule.available) {
+      throw new Error("Jadwal tidak tersedia");
+    }
+
+    const openingHour = 10;
+    const closingHour = 19;
+
+    const bookingDate = new Date(data.date);
+    const bookingHour = bookingDate.getHours();
+
+    if (bookingHour < openingHour || bookingHour >= closingHour) {
+      throw new Error("Waktu booking tidak sesuai dengan jam buka studio");
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: data.email },
+    });
+
+    if (!user) {
+      throw new Error("Email tidak valid");
+    }
+
+    if (user.name !== data.name) {
+      throw new Error("Nama tidak sesuai dengan email");
+    }
+
+    if (!isValidPhoneNumber(data.phoneNumber)) {
+      throw new Error("Nomor telepon tidak valid");
+    }
 
     const booking = await prisma.booking.create({
       data: {
-        scheduleId,
-        userId,
-        name,
-        email,
-        phoneNumber,
-        numberOfPeople,
-        paymentMethod,
+        scheduleId: data.scheduleId,
+        userId: userId,
+        name: data.name,
+        email: data.email,
+        phoneNumber: data.phoneNumber,
+        numberOfPeople: data.numberOfPeople,
+        date: new Date(data.date),
+        paymentMethod: data.paymentMethod,
         paymentStatus: PaymentStatus.PENDING,
-        transferCode,
+        transferCode: data.transferCode,
       },
     });
 
     return booking;
   } catch (error) {
     console.error("Error creating booking:", error);
+    if (error instanceof jwt.JsonWebTokenError) {
+      throw new Error("Token tidak valid");
+    }
 
     throw new Error("Error creating booking");
   }
@@ -56,17 +93,11 @@ export async function createBooking(data: {
 
 export async function getBookingById(id: string) {
   try {
-    const booking = await prisma.booking.findUnique({
+    return await prisma.booking.findUnique({
       where: { id },
     });
-
-    if (!booking) {
-      throw new Error("Booking not found");
-    }
-
-    return booking;
   } catch (error) {
-    console.error("Error fetching booking:", error);
+    console.error("Error fetching booking by ID:", error);
 
     throw new Error("Error fetching booking");
   }
@@ -74,17 +105,17 @@ export async function getBookingById(id: string) {
 
 export async function updateBookingPayment(id: string) {
   try {
-    const booking = await prisma.booking.update({
+    return await prisma.booking.update({
       where: { id },
-      data: {
-        paymentStatus: PaymentStatus.COMPLETED,
-      },
+      data: { paymentStatus: PaymentStatus.COMPLETED },
     });
-
-    return booking;
   } catch (error) {
     console.error("Error updating booking payment status:", error);
 
     throw new Error("Error updating booking payment status");
   }
+}
+
+function isValidPhoneNumber(phoneNumber: string): boolean {
+  return phoneNumber.length >= 10;
 }

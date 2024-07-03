@@ -33,13 +33,10 @@ router.get("/schedules/:id", async (req: Request, res: Response) => {
 });
 
 router.post("/schedules", async (req: Request, res: Response) => {
-  const { studioId, date, startTime, endTime, available } = req.body;
+  const { studioId, available } = req.body;
   try {
     const schedule = await createSchedule({
       studioId,
-      date,
-      startTime,
-      endTime,
       available,
     });
     res.json(schedule);
@@ -52,13 +49,10 @@ router.post("/schedules", async (req: Request, res: Response) => {
 
 router.put("/schedules/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { studioId, date, startTime, endTime, available } = req.body;
+  const { studioId, available } = req.body;
   try {
     const schedule = await updateSchedule(id, {
       studioId,
-      date,
-      startTime,
-      endTime,
       available,
     });
     res.json(schedule);

@@ -1,21 +1,30 @@
-import prisma from "../lib/db";
 import nodemailer from "nodemailer";
+import prisma from "../lib/db";
+import cron from "node-cron";
+require("dotenv").config();
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT),
+  host: process.env.SMTP_HOST!,
+  port: Number(process.env.SMTP_PORT!),
   secure: false,
   auth: {
-    user: process.env.MAILTRAP_USER,
-    pass: process.env.MAILTRAP_PASS,
+    user: process.env.MAILTRAP_USER!,
+    pass: process.env.MAILTRAP_PASS!,
   },
 });
 
-export async function createPaymentReminder(bookingId: string) {
+async function createPaymentReminder(bookingId: string) {
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { user: true },
+      include: {
+        schedule: {
+          include: {
+            studio: true,
+          },
+        },
+        user: true,
+      },
     });
 
     if (!booking) {
@@ -30,29 +39,50 @@ export async function createPaymentReminder(bookingId: string) {
       return {
         status: "already_exists",
         paymentReminder: existingReminder,
-        emailSent: false,
-        message: "Payment reminder already exists for this booking",
       };
     }
 
-    const paymentReminder = await prisma.paymentReminder.create({
-      data: {
-        booking: { connect: { id: bookingId } },
-        sentAt: new Date(),
-      },
-    });
+    if (booking.paymentStatus === "PENDING") {
+      const emailInfo = await transporter.sendMail({
+        from: `"Foto Studio" <${process.env.EMAIL_USER!}>`,
+        to: booking.user.email!,
+        subject: "Pengingat Pembayaran Foto Studio",
+        html: `
+          <p>Halo, ${booking.user.name}!</p>
+          <p>Ini adalah pengingat untuk pembayaran sesi foto Anda yang dijadwalkan pada ${booking.date.toLocaleDateString()}.</p>
+          <p>Berikut adalah detail booking Anda:</p>
+          <ul>
+            <li><strong>Tanggal:</strong> ${booking.date.toLocaleDateString()}</li>
+            <li><strong>Jam:</strong> ${booking.date.toLocaleTimeString()}</li>
+            <li><strong>Studio:</strong> ${booking.schedule.studio.name}</li>
+            <li><strong>Harga:</strong> Rp ${
+              booking.schedule.studio.pricePerSession
+            }</li>
+          </ul>
+          <p>Jika Anda telah melakukan pembayaran, abaikan email ini.</p>
+          <p>Salam Hangat,<br/>Tim Foto Studio</p>
+        `,
+      });
 
-    const emailInfo = await sendPaymentReminderEmail(
-      booking.user.email,
-      booking.id
-    );
+      const paymentReminder = await prisma.paymentReminder.create({
+        data: {
+          bookingId,
+          sentAt: new Date(),
+        },
+      });
 
-    return {
-      status: "created",
-      paymentReminder: paymentReminder,
-      emailSent: true,
-      emailInfo: emailInfo,
-    };
+      return {
+        status: "created",
+        paymentReminder: paymentReminder,
+        emailSent: true,
+        emailInfo: emailInfo,
+      };
+    } else {
+      return {
+        status: "payment_completed",
+        emailSent: false,
+      };
+    }
   } catch (error) {
     console.error("Error creating payment reminder:", error);
 
@@ -60,26 +90,24 @@ export async function createPaymentReminder(bookingId: string) {
   }
 }
 
-async function sendPaymentReminderEmail(email: string, bookingId: string) {
+// pengecekan setiap hari pada pukul 01:00
+cron.schedule("0 1 * * *", async () => {
   try {
-    const info = await transporter.sendMail({
-      from: `"Foto Studio" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: "Pengingat Penting: Segera Selesaikan Pembayaran Booking Anda!",
-      html: `
-        <p>Halo, Sahabat Foto Studio!</p>
-        <p>Kami ingin mengingatkan Anda untuk segera menyelesaikan pembayaran untuk booking sesi foto Anda yang istimewa.</p>
-        <p>Booking ID: <strong>${bookingId}</strong></p>
-        <p>Jangan lewatkan kesempatan untuk mengabadikan momen berharga Anda. Segera lakukan pembayaran untuk mengamankan jadwal sesi foto Anda!</p>
-        <p>Salam Hangat,<br/>Tim Foto Studio</p>
-      `,
+    const bookings = await prisma.booking.findMany({
+      where: {
+        paymentStatus: "PENDING",
+        createdAt: {
+          lt: new Date(Date.now() - 24 * 60 * 60 * 1000 * 1),
+        },
+      },
     });
 
-    console.log("Payment reminder email sent: ", info.messageId);
-    return info;
+    for (const booking of bookings) {
+      await createPaymentReminder(booking.id);
+    }
   } catch (error) {
-    console.error("Error sending payment reminder email:", error);
-
-    throw new Error("Error sending payment reminder email");
+    console.error("Error scheduling payment reminders:", error);
   }
-}
+});
+
+export { createPaymentReminder };

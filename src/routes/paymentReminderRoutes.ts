@@ -21,6 +21,13 @@ router.post("/payment-reminders", async (req: Request, res: Response) => {
       });
     }
 
+    if (result.status === "payment_completed") {
+      return res.status(200).json({
+        message: "Payment has already been completed",
+        emailSent: result.emailSent,
+      });
+    }
+
     res.status(201).json({
       message: "Payment reminder created and email sent successfully",
       paymentReminder: result.paymentReminder,

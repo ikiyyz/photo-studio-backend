@@ -6,14 +6,25 @@ export enum StudioCategory {
   STUDIO_BESAR = "STUDIO_BESAR",
 }
 
+interface Schedule {
+  available: boolean;
+}
+
+interface CreateStudioData {
+  name: string;
+  description?: string;
+  images: string[];
+  category: StudioCategory;
+  pricePerSession: number;
+  openingHours: string;
+  schedules: Schedule[];
+}
+
 export async function getStudios() {
   try {
-    const studios = await prisma.studio.findMany({
-      include: {
-        schedules: true,
-      },
+    return await prisma.studio.findMany({
+      include: { schedules: true },
     });
-    return studios;
   } catch (error) {
     console.error("Error fetching studios:", error);
 
@@ -25,15 +36,9 @@ export async function getStudioById(id: string) {
   try {
     const studio = await prisma.studio.findUnique({
       where: { id },
-      include: {
-        schedules: true,
-      },
+      include: { schedules: true },
     });
-
-    if (!studio) {
-      throw new Error("Studio not found");
-    }
-
+    if (!studio) throw new Error("Studio not found");
     return studio;
   } catch (error) {
     console.error("Error fetching studio:", error);
@@ -44,14 +49,7 @@ export async function getStudioById(id: string) {
 
 export async function getSchedulesByStudioId(studioId: string) {
   try {
-    const schedules = await prisma.studio.findUnique({
-      where: { id: studioId },
-      select: {
-        schedules: true,
-      },
-    }).schedules;
-
-    return schedules;
+    return await prisma.schedule.findMany({ where: { studioId } });
   } catch (error) {
     console.error("Error fetching schedules:", error);
 
@@ -59,16 +57,13 @@ export async function getSchedulesByStudioId(studioId: string) {
   }
 }
 
-export async function createStudio(data: {
-  name: string;
-  description?: string;
-  images: string[];
-  category: StudioCategory;
-  pricePerSession: number;
-  openingHours: string;
-}) {
+export async function createStudio(data: CreateStudioData) {
   try {
-    const studio = await prisma.studio.create({
+    const schedules = data.schedules.map((schedule) => ({
+      available: schedule.available,
+    }));
+
+    return await prisma.studio.create({
       data: {
         name: data.name,
         description: data.description,
@@ -76,9 +71,12 @@ export async function createStudio(data: {
         category: data.category,
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
+        schedules: {
+          createMany: { data: schedules },
+        },
       },
+      include: { schedules: true },
     });
-    return studio;
   } catch (error) {
     console.error("Error creating studio:", error);
 
@@ -95,10 +93,11 @@ export async function updateStudio(
     category?: StudioCategory;
     pricePerSession?: number;
     openingHours?: string;
+    schedules?: Schedule[];
   }
 ) {
   try {
-    const studio = await prisma.studio.update({
+    return await prisma.studio.update({
       where: { id },
       data: {
         name: data.name,
@@ -108,8 +107,8 @@ export async function updateStudio(
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
       },
+      include: { schedules: true },
     });
-    return studio;
   } catch (error) {
     console.error("Error updating studio:", error);
 
@@ -119,12 +118,57 @@ export async function updateStudio(
 
 export async function deleteStudio(id: string) {
   try {
-    await prisma.studio.delete({
-      where: { id },
+    await prisma.paymentReminder.deleteMany({
+      where: { booking: { schedule: { studioId: id } } },
     });
+
+    await prisma.bookingConfirmation.deleteMany({
+      where: { booking: { schedule: { studioId: id } } },
+    });
+
+    await prisma.booking.deleteMany({
+      where: { schedule: { studioId: id } },
+    });
+
+    await prisma.schedule.deleteMany({ where: { studioId: id } });
+
+    await prisma.studio.delete({ where: { id } });
   } catch (error) {
     console.error("Error deleting studio:", error);
 
     throw new Error("Error deleting studio");
+  }
+}
+
+export async function isStudioAvailable(
+  studioId: string
+): Promise<{ available: boolean; message: string }> {
+  try {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const schedules = await prisma.schedule.findMany({
+      where: {
+        studioId,
+        createdAt: { gte: today },
+        available: true,
+      },
+    });
+
+    if (schedules.length > 0) {
+      return {
+        available: true,
+        message: "Studio tersedia untuk booking saat ini",
+      };
+    } else {
+      return {
+        available: false,
+        message: "Studio tidak tersedia untuk booking saat ini",
+      };
+    }
+  } catch (error) {
+    console.error("Error checking studio availability:", error);
+
+    throw new Error("Error checking studio availability");
   }
 }

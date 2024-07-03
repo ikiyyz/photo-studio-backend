@@ -9,45 +9,55 @@ import { sendBookingConfirmationEmail } from "../service/bookingConfirmationServ
 const router = express.Router();
 
 router.post("/bookings", async (req: Request, res: Response) => {
-  try {
-    const {
-      scheduleId,
-      userId,
-      name,
-      email,
-      phoneNumber,
-      numberOfPeople,
-      paymentMethod,
-      transferCode,
-    } = req.body;
+  const {
+    scheduleId,
+    name,
+    email,
+    phoneNumber,
+    numberOfPeople,
+    date,
+    paymentMethod,
+    transferCode,
+  } = req.body;
 
-    const booking = await createBooking({
+  if (
+    !scheduleId ||
+    !name ||
+    !email ||
+    !phoneNumber ||
+    !numberOfPeople ||
+    !date ||
+    !paymentMethod ||
+    !transferCode
+  ) {
+    return res.status(400).json({ error: "Semua field harus diisi" });
+  }
+
+  const numPeople = parseInt(numberOfPeople, 10);
+  if (isNaN(numPeople) || numPeople <= 0) {
+    return res.status(400).json({ error: "Jumlah orang harus lebih dari 0" });
+  }
+
+  try {
+    const token = req.headers.authorization?.split(" ")[1];
+    if (!token) {
+      return res.status(401).json({ error: "Token tidak ditemukan" });
+    }
+
+    const booking = await createBooking(token, {
       scheduleId,
-      userId,
       name,
       email,
       phoneNumber,
-      numberOfPeople,
+      numberOfPeople: numPeople,
+      date,
       paymentMethod,
       transferCode,
     });
 
     await sendBookingConfirmationEmail(email, booking.id);
 
-    res.status(201).json({
-      id: booking.id,
-      scheduleId: booking.scheduleId,
-      userId: booking.userId,
-      name: booking.name,
-      email: booking.email,
-      phoneNumber: booking.phoneNumber,
-      numberOfPeople: booking.numberOfPeople,
-      paymentMethod: booking.paymentMethod,
-      paymentStatus: booking.paymentStatus,
-      transferCode: booking.transferCode,
-      createdAt: booking.createdAt,
-      updatedAt: booking.updatedAt,
-    });
+    res.status(201).json(booking);
   } catch (error) {
     console.error("Error creating booking:", error);
 
@@ -59,20 +69,10 @@ router.get("/bookings/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
     const booking = await getBookingById(id);
-    res.json({
-      id: booking.id,
-      scheduleId: booking.scheduleId,
-      userId: booking.userId,
-      name: booking.name,
-      email: booking.email,
-      phoneNumber: booking.phoneNumber,
-      numberOfPeople: booking.numberOfPeople,
-      paymentMethod: booking.paymentMethod,
-      paymentStatus: booking.paymentStatus,
-      transferCode: booking.transferCode,
-      createdAt: booking.createdAt,
-      updatedAt: booking.updatedAt,
-    });
+    if (!booking) {
+      return res.status(404).json({ error: "Booking tidak ditemukan" });
+    }
+    res.json(booking);
   } catch (error) {
     console.error("Error fetching booking:", error);
 
@@ -84,24 +84,14 @@ router.put("/bookings/:id/payment", async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
     const updatedBooking = await updateBookingPayment(id);
-    res.json({
-      id: updatedBooking.id,
-      scheduleId: updatedBooking.scheduleId,
-      userId: updatedBooking.userId,
-      name: updatedBooking.name,
-      email: updatedBooking.email,
-      phoneNumber: updatedBooking.phoneNumber,
-      numberOfPeople: updatedBooking.numberOfPeople,
-      paymentMethod: updatedBooking.paymentMethod,
-      paymentStatus: updatedBooking.paymentStatus,
-      transferCode: updatedBooking.transferCode,
-      createdAt: updatedBooking.createdAt,
-      updatedAt: updatedBooking.updatedAt,
-    });
+    if (!updatedBooking) {
+      return res.status(404).json({ error: "Booking tidak ditemukan" });
+    }
+    res.json(updatedBooking);
   } catch (error) {
-    console.error("Error updating booking payment:", error);
+    console.error("Error updating booking payment status:", error);
 
-    res.status(500).json({ error: "Error updating booking payment" });
+    res.status(500).json({ error: "Error updating booking payment status" });
   }
 });
 

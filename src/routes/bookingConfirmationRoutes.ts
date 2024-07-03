@@ -14,16 +14,24 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
-      include: { user: true },
+      include: {
+        user: true,
+        schedule: { include: { studio: true } },
+      },
     });
 
     if (!booking) {
       return res.status(404).json({ error: "Booking not found" });
     }
 
-    const userEmail = booking.user.email;
+    if (!booking.user.email) {
+      return res.status(400).json({ error: "User email not found" });
+    }
 
-    const result = await sendBookingConfirmationEmail(userEmail, bookingId);
+    const result = await sendBookingConfirmationEmail(
+      booking.user.email,
+      bookingId
+    );
 
     if (result.status === "already_sent") {
       return res.status(200).json({
@@ -38,6 +46,7 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
       bookingConfirmation: result.bookingConfirmation,
       emailSent: result.emailSent,
       emailInfo: result.emailInfo,
+      date: booking.date,
     });
   } catch (error) {
     console.error("Error sending booking confirmation:", error);

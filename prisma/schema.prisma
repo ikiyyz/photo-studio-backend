@@ -53,9 +53,6 @@ model Schedule {
     id        String    @id @default(uuid())
     studio    Studio    @relation(fields: [studioId], references: [id])
     studioId  String
-    date      DateTime
-    startTime DateTime
-    endTime   DateTime
     available Boolean
     bookings  Booking[]
     createdAt DateTime  @default(now())
@@ -72,6 +69,7 @@ model Booking {
     email               String?
     phoneNumber         String?
     numberOfPeople      Int
+    date                DateTime
     paymentMethod       PaymentMethod
     paymentStatus       PaymentStatus
     transferCode        String?
