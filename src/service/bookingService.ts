@@ -13,6 +13,12 @@ enum PaymentStatus {
   FAILED = "FAILED",
 }
 
+enum StudioCategory {
+  BERDUA = "STUDIO_BERDUA",
+  BEREMPAT = "STUDIO_BEREMPAT",
+  BESAR = "STUDIO_BESAR",
+}
+
 export async function createBooking(
   token: string,
   data: {
@@ -80,14 +86,54 @@ export async function createBooking(
       },
     });
 
-    return booking;
-  } catch (error) {
-    console.error("Error creating booking:", error);
-    if (error instanceof jwt.JsonWebTokenError) {
-      throw new Error("Token tidak valid");
+    const studioCategory = schedule.studio.category as StudioCategory;
+
+    let deleteAfterMinutes: number;
+    switch (studioCategory) {
+      case StudioCategory.BERDUA:
+        deleteAfterMinutes = 15;
+        break;
+      case StudioCategory.BEREMPAT:
+        deleteAfterMinutes = 25;
+        break;
+      case StudioCategory.BESAR:
+        deleteAfterMinutes = 45;
+        break;
+      default:
+        throw new Error("Kategori studio tidak valid");
     }
 
-    throw new Error("Error creating booking");
+    setTimeout(async () => {
+      try {
+        await prisma.paymentReminder.deleteMany({
+          where: { bookingId: booking.id },
+        });
+
+        await prisma.bookingConfirmation.deleteMany({
+          where: { bookingId: booking.id },
+        });
+
+        await prisma.booking.delete({
+          where: { id: booking.id },
+        });
+      } catch (error) {
+        if (error instanceof Error) {
+          console.error("Error deleting related data:", error.message);
+        } else {
+          console.error("Unknown error deleting related data:", error);
+        }
+      }
+    }, deleteAfterMinutes * 60 * 1000);
+
+    return booking;
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      throw new Error("Token tidak valid");
+    } else if (error instanceof Error) {
+      throw new Error("Error creating booking: " + error.message);
+    } else {
+      throw new Error("Unknown error creating booking");
+    }
   }
 }
 
@@ -97,9 +143,11 @@ export async function getBookingById(id: string) {
       where: { id },
     });
   } catch (error) {
-    console.error("Error fetching booking by ID:", error);
-
-    throw new Error("Error fetching booking");
+    if (error instanceof Error) {
+      throw new Error("Error fetching booking: " + error.message);
+    } else {
+      throw new Error("Unknown error fetching booking");
+    }
   }
 }
 
@@ -110,9 +158,13 @@ export async function updateBookingPayment(id: string) {
       data: { paymentStatus: PaymentStatus.COMPLETED },
     });
   } catch (error) {
-    console.error("Error updating booking payment status:", error);
-
-    throw new Error("Error updating booking payment status");
+    if (error instanceof Error) {
+      throw new Error(
+        "Error updating booking payment status: " + error.message
+      );
+    } else {
+      throw new Error("Unknown error updating booking payment status");
+    }
   }
 }
 
