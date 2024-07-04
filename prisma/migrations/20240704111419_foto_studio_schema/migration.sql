@@ -38,9 +38,6 @@ CREATE TABLE "Studio" (
 CREATE TABLE "Schedule" (
     "id" TEXT NOT NULL,
     "studioId" TEXT NOT NULL,
-    "date" TIMESTAMP(3) NOT NULL,
-    "startTime" TIMESTAMP(3) NOT NULL,
-    "endTime" TIMESTAMP(3) NOT NULL,
     "available" BOOLEAN NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -57,9 +54,10 @@ CREATE TABLE "Booking" (
     "email" TEXT,
     "phoneNumber" TEXT,
     "numberOfPeople" INTEGER NOT NULL,
+    "date" TIMESTAMP(3) NOT NULL,
     "paymentMethod" "PaymentMethod" NOT NULL,
     "paymentStatus" "PaymentStatus" NOT NULL,
-    "transferCode" TEXT,
+    "paymentProof" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

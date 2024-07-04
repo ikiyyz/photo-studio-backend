@@ -58,6 +58,11 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
     const { schedule, user } = booking;
     const { studio } = schedule;
 
+    // URL untuk bukti pembayaran jika ada
+    const paymentProofUrl = booking.paymentProof
+      ? `${process.env.BASE_URL}/uploads/${booking.paymentProof}`
+      : "";
+
     const emailInfo = await transporter.sendMail({
       from: `"Foto Studio" <${process.env.EMAIL_USER}>`,
       to: email,
@@ -72,6 +77,11 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
           <li><strong>Studio:</strong> ${studio.name}</li>
           <li><strong>Harga:</strong> Rp ${studio.pricePerSession}</li>
         </ul>
+        ${
+          paymentProofUrl
+            ? `<p><strong>Bukti Pembayaran:</strong> <a href="${paymentProofUrl}" target="_blank">Lihat Bukti Pembayaran</a></p>`
+            : ""
+        }
         <p>Pastikan untuk mempersiapkan diri dan membawa senyum terbaik Anda. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.</p>
         <p>Salam Hangat,<br/>Tim Foto Studio</p>
       `,

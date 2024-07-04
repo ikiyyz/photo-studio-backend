@@ -29,7 +29,7 @@ export async function createBooking(
     numberOfPeople: number;
     date: string;
     paymentMethod: PaymentMethod;
-    transferCode: string;
+    paymentProof?: string;
   }
 ) {
   try {
@@ -82,7 +82,7 @@ export async function createBooking(
         date: new Date(data.date),
         paymentMethod: data.paymentMethod,
         paymentStatus: PaymentStatus.PENDING,
-        transferCode: data.transferCode,
+        paymentProof: data.paymentProof,
       },
     });
 
@@ -117,11 +117,7 @@ export async function createBooking(
           where: { id: booking.id },
         });
       } catch (error) {
-        if (error instanceof Error) {
-          console.error("Error deleting related data:", error.message);
-        } else {
-          console.error("Unknown error deleting related data:", error);
-        }
+        console.error("Error deleting related data:", error);
       }
     }, deleteAfterMinutes * 60 * 1000);
 

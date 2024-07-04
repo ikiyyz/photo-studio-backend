@@ -72,7 +72,7 @@ model Booking {
     date                DateTime
     paymentMethod       PaymentMethod
     paymentStatus       PaymentStatus
-    transferCode        String?
+    paymentProof        String?
     paymentReminder     PaymentReminder?
     bookingConfirmation BookingConfirmation?
     createdAt           DateTime             @default(now())
