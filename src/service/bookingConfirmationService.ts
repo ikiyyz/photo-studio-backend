@@ -1,7 +1,9 @@
 import nodemailer from "nodemailer";
 import prisma from "../lib/db";
-import { createPaymentReminder } from "./paymentReminderService";
-require("dotenv").config();
+import { sendPaymentReminderEmail } from "./paymentReminderService";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 enum PaymentStatus {
   PENDING = "PENDING",
@@ -10,12 +12,12 @@ enum PaymentStatus {
 }
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT),
+  host: process.env.MAILOSAURO_HOST,
+  port: Number(process.env.MAILOSAURO_PORT),
   secure: false,
   auth: {
-    user: process.env.MAILTRAP_USER,
-    pass: process.env.MAILTRAP_PASS,
+    user: process.env.MAILOSAURO_USER,
+    pass: process.env.MAILOSAURO_PASS,
   },
 });
 
@@ -55,16 +57,26 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       };
     }
 
+    if (
+      booking.paymentStatus === PaymentStatus.PENDING ||
+      !booking.paymentProof
+    ) {
+      await sendPaymentReminderEmail(bookingId);
+      return {
+        status: "pending_payment",
+        emailSent: false,
+      };
+    }
+
     const { schedule, user } = booking;
     const { studio } = schedule;
 
-    // URL untuk bukti pembayaran jika ada
     const paymentProofUrl = booking.paymentProof
-      ? `${process.env.BASE_URL}/uploads/${booking.paymentProof}`
+      ? `http://localhost:3001/uploads/${booking.paymentProof}`
       : "";
 
     const emailInfo = await transporter.sendMail({
-      from: `"Foto Studio" <${process.env.EMAIL_USER}>`,
+      from: `"Foto Studio" <${process.env.MAILOSAURO_USER}>`,
       to: email,
       subject: "Konfirmasi Booking Foto Studio",
       html: `
@@ -74,20 +86,28 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
         <ul>
           <li><strong>Tanggal Booking:</strong> ${booking.date.toLocaleDateString()}</li>
           <li><strong>Jam Booking:</strong> ${booking.date.toLocaleTimeString()}</li>
-          <li><strong>Studio:</strong> ${studio.name}</li>
-          <li><strong>Harga:</strong> Rp ${studio.pricePerSession}</li>
+          <li><strong>Kategori Studio:</strong> ${
+            booking.schedule.studio.category
+          }</li>
+          <li><strong>Studio:</strong> ${studio.name || "Unknown Studio"}</li>
+          <li><strong>Harga:</strong> Rp ${
+            studio.pricePerSession || "Unknown Price"
+          }</li>
+           <li><strong>Metode Pembayaran:</strong> ${
+             booking.paymentMethod || "Unknown Payment Method"
+           }</li>
+          ${
+            paymentProofUrl
+              ? `<li><strong>Bukti Pembayaran:</strong> <a href="${paymentProofUrl}" target="_blank">Lihat Bukti Pembayaran</a></li>`
+              : ""
+          }
         </ul>
-        ${
-          paymentProofUrl
-            ? `<p><strong>Bukti Pembayaran:</strong> <a href="${paymentProofUrl}" target="_blank">Lihat Bukti Pembayaran</a></p>`
-            : ""
-        }
         <p>Pastikan untuk mempersiapkan diri dan membawa senyum terbaik Anda. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.</p>
         <p>Salam Hangat,<br/>Tim Foto Studio</p>
       `,
     });
 
-    await prisma.bookingConfirmation.create({
+    const bookingConfirmation = await prisma.bookingConfirmation.create({
       data: {
         bookingId,
         sentAt: new Date(),
@@ -96,19 +116,21 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
 
     emailCache.add(bookingId);
 
-    if (booking.paymentStatus === PaymentStatus.PENDING) {
-      await createPaymentReminder(bookingId);
-    }
-
     return {
-      status: "created",
-      bookingConfirmation: bookingId,
+      bookingConfirmation: {
+        date: booking.date.toISOString(),
+        studioCategory: booking.schedule.studio.category,
+        studioName: studio.name,
+        studioPrice: studio.pricePerSession,
+        paymentMethod: booking.paymentMethod,
+        paymentProof: paymentProofUrl,
+        email: user.email,
+      },
       emailSent: true,
       emailInfo: emailInfo,
     };
   } catch (error) {
     console.error("Error sending booking confirmation email:", error);
-
     throw new Error("Error sending booking confirmation email");
   }
 }

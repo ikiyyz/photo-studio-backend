@@ -1,5 +1,7 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
+import { sendBookingConfirmationEmail } from "./bookingConfirmationService";
+import { sendPaymentReminderEmail } from "./paymentReminderService";
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 
@@ -71,6 +73,10 @@ export async function createBooking(
       throw new Error("Nomor telepon tidak valid");
     }
 
+    const paymentStatus = data.paymentProof
+      ? PaymentStatus.COMPLETED
+      : PaymentStatus.PENDING;
+
     const booking = await prisma.booking.create({
       data: {
         scheduleId: data.scheduleId,
@@ -81,45 +87,22 @@ export async function createBooking(
         numberOfPeople: data.numberOfPeople,
         date: new Date(data.date),
         paymentMethod: data.paymentMethod,
-        paymentStatus: PaymentStatus.PENDING,
+        paymentStatus: paymentStatus,
         paymentProof: data.paymentProof,
       },
     });
 
-    const studioCategory = schedule.studio.category as StudioCategory;
-
-    let deleteAfterMinutes: number;
-    switch (studioCategory) {
-      case StudioCategory.BERDUA:
-        deleteAfterMinutes = 15;
-        break;
-      case StudioCategory.BEREMPAT:
-        deleteAfterMinutes = 25;
-        break;
-      case StudioCategory.BESAR:
-        deleteAfterMinutes = 45;
-        break;
-      default:
-        throw new Error("Kategori studio tidak valid");
+    if (paymentStatus === PaymentStatus.PENDING) {
+      await sendPaymentReminderEmail(booking.id);
+      notifyPendingPayment(
+        booking.id,
+        data.email,
+        schedule.studio.category as StudioCategory
+      );
+    } else {
+      await sendBookingConfirmationEmail(data.email, booking.id);
+      scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
     }
-
-    setTimeout(async () => {
-      try {
-        await prisma.paymentReminder.deleteMany({
-          where: { bookingId: booking.id },
-        });
-
-        await prisma.bookingConfirmation.deleteMany({
-          where: { bookingId: booking.id },
-        });
-
-        await prisma.booking.delete({
-          where: { id: booking.id },
-        });
-      } catch (error) {
-        console.error("Error deleting related data:", error);
-      }
-    }, deleteAfterMinutes * 60 * 1000);
 
     return booking;
   } catch (error) {
@@ -149,10 +132,28 @@ export async function getBookingById(id: string) {
 
 export async function updateBookingPayment(id: string) {
   try {
-    return await prisma.booking.update({
+    const booking = await prisma.booking.update({
       where: { id },
       data: { paymentStatus: PaymentStatus.COMPLETED },
     });
+
+    if (!booking.email) {
+      throw new Error("Email tidak ditemukan untuk booking ini.");
+    }
+
+    await sendBookingConfirmationEmail(booking.email, booking.id);
+    const schedule = await prisma.schedule.findUnique({
+      where: { id: booking.scheduleId },
+      include: { studio: true },
+    });
+
+    if (!schedule) {
+      throw new Error("Jadwal tidak ditemukan.");
+    }
+
+    scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
+
+    return booking;
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(
@@ -164,6 +165,112 @@ export async function updateBookingPayment(id: string) {
   }
 }
 
+export async function uploadPaymentProof(bookingId: string, filePath: string) {
+  try {
+    const booking = await prisma.booking.update({
+      where: { id: bookingId },
+      data: {
+        paymentProof: filePath,
+        paymentStatus: PaymentStatus.COMPLETED,
+      },
+    });
+
+    if (!booking) {
+      throw new Error("Booking tidak ditemukan");
+    }
+
+    await sendBookingConfirmationEmail(booking.email!, booking.id);
+    const schedule = await prisma.schedule.findUnique({
+      where: { id: booking.scheduleId },
+      include: { studio: true },
+    });
+
+    if (!schedule) {
+      throw new Error("Jadwal tidak ditemukan.");
+    }
+
+    scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
+
+    return booking;
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error("Error uploading payment proof: " + error.message);
+    } else {
+      throw new Error("Unknown error uploading payment proof");
+    }
+  }
+}
+
 function isValidPhoneNumber(phoneNumber: string): boolean {
   return phoneNumber.length >= 10;
+}
+
+function scheduleDeletion(bookingId: string, studioCategory: StudioCategory) {
+  let deleteAfterMinutes: number;
+  switch (studioCategory) {
+    case StudioCategory.BERDUA:
+      deleteAfterMinutes = 15;
+      break;
+    case StudioCategory.BEREMPAT:
+      deleteAfterMinutes = 25;
+      break;
+    case StudioCategory.BESAR:
+      deleteAfterMinutes = 45;
+      break;
+    default:
+      throw new Error("Kategori studio tidak valid");
+  }
+
+  setTimeout(async () => {
+    try {
+      await prisma.paymentReminder.deleteMany({
+        where: { bookingId },
+      });
+
+      await prisma.bookingConfirmation.deleteMany({
+        where: { bookingId },
+      });
+
+      await prisma.booking.delete({
+        where: { id: bookingId },
+      });
+
+      console.log(
+        `Booking ${bookingId} dan data terkait berhasil dihapus setelah ${deleteAfterMinutes} menit.`
+      );
+    } catch (error) {
+      console.error("Error deleting related data:", error);
+    }
+  }, deleteAfterMinutes * 60 * 1000);
+}
+
+async function notifyPendingPayment(
+  bookingId: string,
+  email: string,
+  studioCategory: StudioCategory
+) {
+  let notificationAfterMinutes: number;
+  switch (studioCategory) {
+    case StudioCategory.BERDUA:
+      notificationAfterMinutes = 15;
+      break;
+    case StudioCategory.BEREMPAT:
+      notificationAfterMinutes = 25;
+      break;
+    case StudioCategory.BESAR:
+      notificationAfterMinutes = 45;
+      break;
+    default:
+      throw new Error("Kategori studio tidak valid");
+  }
+
+  setTimeout(async () => {
+    try {
+      console.log(
+        `Notifikasi: Pembayaran untuk booking ${bookingId} akan berakhir dalam waktu ${notificationAfterMinutes} menit.`
+      );
+    } catch (error) {
+      console.error("Error sending notification:", error);
+    }
+  }, notificationAfterMinutes * 60 * 1000);
 }

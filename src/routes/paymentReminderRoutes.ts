@@ -1,5 +1,5 @@
 import express, { Request, Response } from "express";
-import { createPaymentReminder } from "../service/paymentReminderService";
+import { sendPaymentReminderEmail } from "../service/paymentReminderService";
 
 const router = express.Router();
 
@@ -11,20 +11,21 @@ router.post("/payment-reminders", async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await createPaymentReminder(bookingId);
+    const result = await sendPaymentReminderEmail(bookingId);
 
-    if (result.status === "already_exists") {
+    if (result.status === "payment_proof_uploaded") {
       return res.status(200).json({
-        message: "Payment reminder already exists",
-        paymentReminder: result.paymentReminder,
+        message: "Payment proof uploaded, booking confirmation email sent",
         emailSent: result.emailSent,
       });
     }
 
-    if (result.status === "payment_completed") {
+    if (result.status === "already_sent") {
       return res.status(200).json({
-        message: "Payment has already been completed",
+        message: "Payment reminder already sent for this booking",
+        paymentReminder: result.paymentReminder,
         emailSent: result.emailSent,
+        emailInfo: result.emailInfo,
       });
     }
 
@@ -35,9 +36,8 @@ router.post("/payment-reminders", async (req: Request, res: Response) => {
       emailInfo: result.emailInfo,
     });
   } catch (error) {
-    console.error("Error creating payment reminder:", error);
-
-    res.status(500).json({ error: "Failed to create payment reminder" });
+    console.error("Error sending payment reminder:", error);
+    res.status(500).json({ error: "Failed to send payment reminder" });
   }
 });
 

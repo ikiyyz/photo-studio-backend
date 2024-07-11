@@ -4,8 +4,8 @@ import {
   createBooking,
   getBookingById,
   updateBookingPayment,
+  uploadPaymentProof,
 } from "../service/bookingService";
-import { sendBookingConfirmationEmail } from "../service/bookingConfirmationService";
 
 const router = express.Router();
 
@@ -58,9 +58,10 @@ router.post(
         paymentProof,
       });
 
-      await sendBookingConfirmationEmail(email, booking.id);
-
-      res.status(201).json(booking);
+      res.status(201).json({
+        message: "Booking berhasil dibuat",
+        bookingId: booking.id,
+      });
     } catch (error) {
       console.error("Error creating booking:", error);
       res.status(500).json({ error: "Error creating booking" });
@@ -95,5 +96,35 @@ router.put("/bookings/:id/payment", async (req: Request, res: Response) => {
     res.status(500).json({ error: "Error updating booking payment status" });
   }
 });
+
+router.post(
+  "/upload-payment-proof",
+  upload.single("paymentProof"),
+  async (req: Request, res: Response) => {
+    const { bookingId } = req.query;
+    const file = req.file;
+
+    if (!bookingId || !file) {
+      return res.status(400).json({ error: "Invalid request" });
+    }
+
+    try {
+      const updatedBooking = await uploadPaymentProof(
+        bookingId as string,
+        file.path
+      );
+      if (!updatedBooking) {
+        return res.status(404).json({ error: "Booking tidak ditemukan" });
+      }
+      res.status(200).json({
+        message: "Payment proof uploaded successfully",
+        booking: updatedBooking,
+      });
+    } catch (error) {
+      console.error("Error uploading payment proof:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  }
+);
 
 export default router;

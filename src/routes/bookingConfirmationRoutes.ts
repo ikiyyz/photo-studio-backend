@@ -38,6 +38,14 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
         message: "Booking confirmation already sent for this booking",
         bookingConfirmation: result.bookingConfirmation,
         emailSent: result.emailSent,
+        emailInfo: result.emailInfo,
+        date: booking.date.toISOString(),
+        studioCategory: booking.schedule.studio.category,
+        studioName: booking.schedule.studio.name,
+        studioPrice: booking.schedule.studio.pricePerSession,
+        paymentMethod: booking.paymentMethod,
+        paymentProof: booking.paymentProof,
+        email: booking.user.email,
       });
     }
 
@@ -46,12 +54,22 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
       bookingConfirmation: result.bookingConfirmation,
       emailSent: result.emailSent,
       emailInfo: result.emailInfo,
-      date: booking.date,
+      date: booking.date.toISOString(),
+      studioCategory: booking.schedule.studio.category,
+      studioName: booking.schedule.studio.name,
+      studioPrice: booking.schedule.studio.pricePerSession,
+      paymentMethod: booking.paymentMethod,
+      paymentProof: booking.paymentProof,
+      email: booking.user.email,
     });
   } catch (error) {
-    console.error("Error sending booking confirmation:", error);
-
-    res.status(500).json({ error: "Failed to send booking confirmation" });
+    if (error instanceof Error) {
+      console.error("Error sending booking confirmation:", error);
+      res.status(500).json({ error: "Failed to send booking confirmation" });
+    } else {
+      console.error("Unknown error sending booking confirmation:", error);
+      res.status(500).json({ error: "Unknown error occurred" });
+    }
   }
 });
 

@@ -1,28 +1,28 @@
 import nodemailer from "nodemailer";
 import prisma from "../lib/db";
-import cron from "node-cron";
-require("dotenv").config();
+import dotenv from "dotenv";
+import { sendBookingConfirmationEmail } from "./bookingConfirmationService";
+
+dotenv.config();
 
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST!,
-  port: Number(process.env.SMTP_PORT!),
+  host: process.env.MAILOSAURO_HOST,
+  port: Number(process.env.MAILOSAURO_PORT),
   secure: false,
   auth: {
-    user: process.env.MAILTRAP_USER!,
-    pass: process.env.MAILTRAP_PASS!,
+    user: process.env.MAILOSAURO_USER,
+    pass: process.env.MAILOSAURO_PASS,
   },
 });
 
-async function createPaymentReminder(bookingId: string) {
+const emailCache: Set<string> = new Set();
+
+async function sendPaymentReminderEmail(bookingId: string) {
   try {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
-        schedule: {
-          include: {
-            studio: true,
-          },
-        },
+        schedule: { include: { studio: true } },
         user: true,
       },
     });
@@ -31,83 +31,101 @@ async function createPaymentReminder(bookingId: string) {
       throw new Error("Booking not found");
     }
 
+    if (booking.paymentProof) {
+      await sendBookingConfirmationEmail(booking.user.email, bookingId);
+      return {
+        status: "payment_proof_uploaded",
+        emailSent: false,
+      };
+    }
+
     const existingReminder = await prisma.paymentReminder.findUnique({
       where: { bookingId },
     });
 
     if (existingReminder) {
       return {
-        status: "already_exists",
+        status: "already_sent",
         paymentReminder: existingReminder,
-      };
-    }
-
-    if (booking.paymentStatus === "PENDING") {
-      const emailInfo = await transporter.sendMail({
-        from: `"Foto Studio" <${process.env.EMAIL_USER!}>`,
-        to: booking.user.email!,
-        subject: "Pengingat Pembayaran Foto Studio",
-        html: `
-          <p>Halo, ${booking.user.name}!</p>
-          <p>Ini adalah pengingat untuk pembayaran sesi foto Anda yang dijadwalkan pada ${booking.date.toLocaleDateString()}.</p>
-          <p>Berikut adalah detail booking Anda:</p>
-          <ul>
-            <li><strong>Tanggal:</strong> ${booking.date.toLocaleDateString()}</li>
-            <li><strong>Jam:</strong> ${booking.date.toLocaleTimeString()}</li>
-            <li><strong>Studio:</strong> ${booking.schedule.studio.name}</li>
-            <li><strong>Harga:</strong> Rp ${
-              booking.schedule.studio.pricePerSession
-            }</li>
-          </ul>
-          <p>Jika Anda telah melakukan pembayaran, abaikan email ini.</p>
-          <p>Salam Hangat,<br/>Tim Foto Studio</p>
-        `,
-      });
-
-      const paymentReminder = await prisma.paymentReminder.create({
-        data: {
-          bookingId,
-          sentAt: new Date(),
-        },
-      });
-
-      return {
-        status: "created",
-        paymentReminder: paymentReminder,
-        emailSent: true,
-        emailInfo: emailInfo,
-      };
-    } else {
-      return {
-        status: "payment_completed",
         emailSent: false,
       };
     }
-  } catch (error) {
-    console.error("Error creating payment reminder:", error);
 
-    throw new Error("Error creating payment reminder");
-  }
-}
+    if (emailCache.has(bookingId)) {
+      return {
+        status: "already_sent",
+        paymentReminder: null,
+        emailSent: false,
+      };
+    }
 
-// pengecekan setiap hari pada pukul 01:00
-cron.schedule("0 1 * * *", async () => {
-  try {
-    const bookings = await prisma.booking.findMany({
-      where: {
-        paymentStatus: "PENDING",
-        createdAt: {
-          lt: new Date(Date.now() - 24 * 60 * 60 * 1000 * 1),
-        },
+    const { schedule, user } = booking;
+    const { studio } = schedule;
+
+    const paymentProofUrl = booking.paymentProof
+      ? `http://localhost:3001/uploads/${booking.paymentProof}`
+      : "";
+
+    const emailInfo = await transporter.sendMail({
+      from: `"Foto Studio" <${process.env.MAILOSAURO_USER}>`,
+      to: user.email!,
+      subject: "Pengingat Pembayaran Foto Studio",
+      html: `
+        <p>Halo, ${user.name}!</p>
+        <p>Ini adalah pengingat untuk pembayaran sesi foto Anda yang dijadwalkan pada ${booking.date.toLocaleString()}.</p>
+        <p>Berikut adalah detail booking Anda:</p>
+        <ul>
+          <li><strong>Tanggal dan Jam:</strong> ${booking.date.toLocaleString()}</li>
+          <li><strong>Kategori Studio:</strong> ${
+            booking.schedule.studio.category
+          }</li>
+          <li><strong>Studio:</strong> ${studio.name || "Unknown Studio"}</li>
+          <li><strong>Harga:</strong> Rp ${
+            studio.pricePerSession || "Unknown Price"
+          }</li>
+          <li><strong>Metode Pembayaran:</strong> ${
+            booking.paymentMethod || "Unknown Payment Method"
+          }</li>
+          ${
+            paymentProofUrl
+              ? `<li><strong>Bukti Pembayaran:</strong> <a href="${paymentProofUrl}" target="_blank">Lihat Bukti Pembayaran</a></li>`
+              : `<li><strong>Bukti Pembayaran:</strong> Belum diunggah</li>`
+          }
+          <li><strong>Email konfirmasi telah dikirim ke:</strong> ${
+            user.email
+          }</li>
+        </ul>
+        <p>Jika Anda telah melakukan pembayaran, abaikan email ini.</p>
+        <p>Salam Hangat,<br/>Tim Foto Studio</p>
+      `,
+    });
+
+    const paymentReminder = await prisma.paymentReminder.create({
+      data: {
+        bookingId,
+        sentAt: new Date(),
       },
     });
 
-    for (const booking of bookings) {
-      await createPaymentReminder(booking.id);
-    }
-  } catch (error) {
-    console.error("Error scheduling payment reminders:", error);
-  }
-});
+    emailCache.add(bookingId);
 
-export { createPaymentReminder };
+    return {
+      paymentReminder: {
+        date: booking.date.toISOString(),
+        studioCategory: booking.schedule.studio.category,
+        studioName: studio.name,
+        studioPrice: studio.pricePerSession,
+        paymentMethod: booking.paymentMethod,
+        paymentProof: paymentProofUrl,
+        email: user.email,
+      },
+      emailSent: true,
+      emailInfo: emailInfo,
+    };
+  } catch (error) {
+    console.error("Error sending payment reminder email:", error);
+    throw new Error("Error sending payment reminder email");
+  }
+}
+
+export { sendPaymentReminderEmail };
