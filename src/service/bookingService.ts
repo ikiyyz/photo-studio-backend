@@ -92,6 +92,28 @@ export async function createBooking(
       },
     });
 
+    const now = new Date();
+    const bookingStartTime = new Date(data.date);
+
+    if (bookingStartTime <= now) {
+      await prisma.schedule.update({
+        where: { id: data.scheduleId },
+        data: { available: false },
+      });
+    } else {
+      const timeToBookingStart = bookingStartTime.getTime() - now.getTime();
+      setTimeout(async () => {
+        try {
+          await prisma.schedule.update({
+            where: { id: data.scheduleId },
+            data: { available: false },
+          });
+        } catch (error) {
+          console.error("Error updating schedule availability:", error);
+        }
+      }, timeToBookingStart);
+    }
+
     if (paymentStatus === PaymentStatus.PENDING) {
       await sendPaymentReminderEmail(booking.id);
       notifyPendingPayment(
@@ -101,14 +123,16 @@ export async function createBooking(
       );
     } else {
       await sendBookingConfirmationEmail(data.email, booking.id);
-      scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
+      scheduleDeletion(
+        booking.id,
+        booking.date,
+        schedule.studio.category as StudioCategory
+      );
     }
 
     return booking;
-  } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      throw new Error("Token tidak valid");
-    } else if (error instanceof Error) {
+  } catch (error: unknown) {
+    if (error instanceof Error) {
       throw new Error("Error creating booking: " + error.message);
     } else {
       throw new Error("Unknown error creating booking");
@@ -121,7 +145,7 @@ export async function getBookingById(id: string) {
     return await prisma.booking.findUnique({
       where: { id },
     });
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Error) {
       throw new Error("Error fetching booking: " + error.message);
     } else {
@@ -151,10 +175,14 @@ export async function updateBookingPayment(id: string) {
       throw new Error("Jadwal tidak ditemukan.");
     }
 
-    scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
+    scheduleDeletion(
+      booking.id,
+      booking.date,
+      schedule.studio.category as StudioCategory
+    );
 
     return booking;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Error) {
       throw new Error(
         "Error updating booking payment status: " + error.message
@@ -189,10 +217,14 @@ export async function uploadPaymentProof(bookingId: string, filePath: string) {
       throw new Error("Jadwal tidak ditemukan.");
     }
 
-    scheduleDeletion(booking.id, schedule.studio.category as StudioCategory);
+    scheduleDeletion(
+      booking.id,
+      booking.date,
+      schedule.studio.category as StudioCategory
+    );
 
     return booking;
-  } catch (error) {
+  } catch (error: unknown) {
     if (error instanceof Error) {
       throw new Error("Error uploading payment proof: " + error.message);
     } else {
@@ -201,11 +233,11 @@ export async function uploadPaymentProof(bookingId: string, filePath: string) {
   }
 }
 
-function isValidPhoneNumber(phoneNumber: string): boolean {
-  return phoneNumber.length >= 10;
-}
-
-function scheduleDeletion(bookingId: string, studioCategory: StudioCategory) {
+async function scheduleDeletion(
+  bookingId: string,
+  bookingDate: Date,
+  studioCategory: StudioCategory
+) {
   let deleteAfterMinutes: number;
   switch (studioCategory) {
     case StudioCategory.BERDUA:
@@ -221,27 +253,61 @@ function scheduleDeletion(bookingId: string, studioCategory: StudioCategory) {
       throw new Error("Kategori studio tidak valid");
   }
 
-  setTimeout(async () => {
-    try {
-      await prisma.paymentReminder.deleteMany({
-        where: { bookingId },
-      });
+  const now = new Date();
+  const bookingEndTime = new Date(
+    bookingDate.getTime() + deleteAfterMinutes * 60000
+  );
+  const delay = bookingEndTime.getTime() - now.getTime();
 
-      await prisma.bookingConfirmation.deleteMany({
-        where: { bookingId },
-      });
+  if (delay > 0) {
+    setTimeout(async () => {
+      try {
+        const booking = await prisma.booking.findUnique({
+          where: { id: bookingId },
+        });
 
-      await prisma.booking.delete({
-        where: { id: bookingId },
-      });
+        if (!booking) {
+          console.error("Booking tidak ditemukan.");
+          return;
+        }
 
-      console.log(
-        `Booking ${bookingId} dan data terkait berhasil dihapus setelah ${deleteAfterMinutes} menit.`
-      );
-    } catch (error) {
-      console.error("Error deleting related data:", error);
-    }
-  }, deleteAfterMinutes * 60 * 1000);
+        await prisma.bookingConfirmation.deleteMany({
+          where: { bookingId },
+        });
+
+        await prisma.booking.delete({
+          where: { id: bookingId },
+        });
+
+        const schedule = await prisma.schedule.findUnique({
+          where: { id: booking.scheduleId },
+          include: { studio: true },
+        });
+
+        if (!schedule) {
+          console.error("Jadwal tidak ditemukan.");
+          return;
+        }
+
+        await prisma.schedule.update({
+          where: { id: schedule.id },
+          data: { available: true },
+        });
+
+        console.log(
+          `Booking ${bookingId} berhasil dihapus dan studio tersedia lagi.`
+        );
+      } catch (error: unknown) {
+        if (error instanceof Error) {
+          console.error("Error deleting booking:", error.message);
+        } else {
+          console.error("Unknown error deleting booking");
+        }
+      }
+    }, delay);
+  } else {
+    console.error("Waktu penghapusan sudah lewat.");
+  }
 }
 
 async function notifyPendingPayment(
@@ -267,10 +333,18 @@ async function notifyPendingPayment(
   setTimeout(async () => {
     try {
       console.log(
-        `Notifikasi: Pembayaran untuk booking ${bookingId} akan berakhir dalam waktu ${notificationAfterMinutes} menit.`
+        `Mengirim pengingat pembayaran untuk booking ${bookingId} ke ${email}`
       );
-    } catch (error) {
-      console.error("Error sending notification:", error);
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        console.error("Error notifying payment reminder:", error.message);
+      } else {
+        console.error("Unknown error notifying payment reminder");
+      }
     }
-  }, notificationAfterMinutes * 60 * 1000);
+  }, notificationAfterMinutes * 60000);
+}
+
+function isValidPhoneNumber(phoneNumber: string): boolean {
+  return phoneNumber.length >= 10;
 }
