@@ -1,17 +1,11 @@
-CREATE TYPE "StudioCategory" AS ENUM (
-  'STUDIO_BERDUA',
-  'STUDIO_BEREMPAT',
-  'STUDIO_BESAR'
-);
-
 CREATE TYPE "PaymentMethod" AS ENUM (
-  'TRANSFER_BANK'
+  'transfer_bank'
 );
 
 CREATE TYPE "PaymentStatus" AS ENUM (
-  'PENDING',
-  'COMPLETED',
-  'FAILED'
+  'pending',
+  'completed',
+  'failed'
 );
 
 CREATE TABLE "User" (
@@ -23,12 +17,20 @@ CREATE TABLE "User" (
   "updatedAt" DateTime DEFAULT (now())
 );
 
+CREATE TABLE "StudioCategory" (
+  "id" String PRIMARY KEY DEFAULT (uuid()),
+  "name" String,
+  "slug" String UNIQUE,
+  "createdAt" DateTime DEFAULT (now()),
+  "updatedAt" DateTime DEFAULT (now())
+);
+
 CREATE TABLE "Studio" (
   "id" String PRIMARY KEY DEFAULT (uuid()),
   "name" String,
   "description" String,
   "images" String[],
-  "category" StudioCategory,
+  "categoryId" String,
   "pricePerSession" Int,
   "openingHours" String,
   "createdAt" DateTime DEFAULT (now()),
@@ -52,9 +54,10 @@ CREATE TABLE "Booking" (
   "phoneNumber" String,
   "numberOfPeople" Int,
   "date" DateTime,
-  "paymentMethod" PaymentMethod,
-  "paymentStatus" PaymentStatus,
-  "transferCode" String,
+  "theme" String,
+  "paymentMethod" String,
+  "paymentStatus" String,
+  "paymentProof" String,
   "createdAt" DateTime DEFAULT (now()),
   "updatedAt" DateTime DEFAULT (now())
 );
@@ -84,3 +87,5 @@ ALTER TABLE "Booking" ADD FOREIGN KEY ("userId") REFERENCES "User" ("id");
 ALTER TABLE "PaymentReminder" ADD FOREIGN KEY ("bookingId") REFERENCES "Booking" ("id");
 
 ALTER TABLE "BookingConfirmation" ADD FOREIGN KEY ("bookingId") REFERENCES "Booking" ("id");
+
+ALTER TABLE "Studio" ADD FOREIGN KEY ("categoryId") REFERENCES "StudioCategory" ("id");
