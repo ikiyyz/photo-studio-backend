@@ -20,6 +20,7 @@ router.post(
       phoneNumber,
       numberOfPeople,
       date,
+      theme,
       paymentMethod,
     } = req.body;
     const paymentProof = req.file ? req.file.path : undefined;
@@ -31,6 +32,7 @@ router.post(
       !phoneNumber ||
       !numberOfPeople ||
       !date ||
+      !theme ||
       !paymentMethod
     ) {
       return res.status(400).json({ error: "Semua field harus diisi" });
@@ -54,6 +56,7 @@ router.post(
         phoneNumber,
         numberOfPeople: numPeople,
         date,
+        theme,
         paymentMethod,
         paymentProof,
       });

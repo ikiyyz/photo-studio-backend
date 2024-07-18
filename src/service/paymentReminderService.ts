@@ -22,7 +22,15 @@ async function sendPaymentReminderEmail(bookingId: string) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
-        schedule: { include: { studio: true } },
+        schedule: {
+          include: {
+            studio: {
+              include: {
+                category: true,
+              },
+            },
+          },
+        },
         user: true,
       },
     });
@@ -76,9 +84,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
         <p>Berikut adalah detail booking Anda:</p>
         <ul>
           <li><strong>Tanggal dan Jam:</strong> ${booking.date.toLocaleString()}</li>
-          <li><strong>Kategori Studio:</strong> ${
-            booking.schedule.studio.category
-          }</li>
+          <li><strong>Kategori Studio:</strong> ${studio.category.name}</li>
           <li><strong>Studio:</strong> ${studio.name || "Unknown Studio"}</li>
           <li><strong>Harga:</strong> Rp ${
             studio.pricePerSession || "Unknown Price"
@@ -112,7 +118,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
     return {
       paymentReminder: {
         date: booking.date.toISOString(),
-        studioCategory: booking.schedule.studio.category,
+        studioCategory: studio.category.name,
         studioName: studio.name,
         studioPrice: studio.pricePerSession,
         paymentMethod: booking.paymentMethod,

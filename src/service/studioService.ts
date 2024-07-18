@@ -1,11 +1,5 @@
 import prisma from "../lib/db";
 
-export enum StudioCategory {
-  STUDIO_BERDUA = "STUDIO_BERDUA",
-  STUDIO_BEREMPAT = "STUDIO_BEREMPAT",
-  STUDIO_BESAR = "STUDIO_BESAR",
-}
-
 interface Schedule {
   available: boolean;
 }
@@ -14,7 +8,7 @@ interface CreateStudioData {
   name: string;
   description?: string;
   images: string[];
-  category: StudioCategory;
+  categoryId: string;
   pricePerSession: number;
   openingHours: string;
   schedules: Schedule[];
@@ -42,7 +36,6 @@ export async function getStudioById(id: string) {
     return studio;
   } catch (error) {
     console.error("Error fetching studio:", error);
-
     throw new Error("Error fetching studio");
   }
 }
@@ -68,7 +61,7 @@ export async function createStudio(data: CreateStudioData) {
         name: data.name,
         description: data.description,
         images: data.images,
-        category: data.category,
+        categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
         schedules: {
@@ -90,7 +83,7 @@ export async function updateStudio(
     name?: string;
     description?: string;
     images?: string[];
-    category?: StudioCategory;
+    categoryId?: string;
     pricePerSession?: number;
     openingHours?: string;
     schedules?: Schedule[];
@@ -103,7 +96,7 @@ export async function updateStudio(
         name: data.name,
         description: data.description,
         images: data.images,
-        category: data.category,
+        categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
       },
@@ -170,5 +163,24 @@ export async function isStudioAvailable(
     console.error("Error checking studio availability:", error);
 
     throw new Error("Error checking studio availability");
+  }
+}
+
+export async function getStudiosByCategory(slug: string) {
+  try {
+    const category = await prisma.studioCategory.findUnique({
+      where: { slug },
+    });
+
+    if (!category) throw new Error("Category not found");
+
+    return await prisma.studio.findMany({
+      where: { categoryId: category.id },
+      include: { schedules: true },
+    });
+  } catch (error) {
+    console.error("Error fetching studios by category:", error);
+
+    throw new Error("Error fetching studios by category");
   }
 }

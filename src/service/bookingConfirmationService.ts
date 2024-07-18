@@ -5,12 +5,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-enum PaymentStatus {
-  PENDING = "PENDING",
-  COMPLETED = "COMPLETED",
-  FAILED = "FAILED",
-}
-
 const transporter = nodemailer.createTransport({
   host: process.env.MAILOSAURO_HOST,
   port: Number(process.env.MAILOSAURO_PORT),
@@ -28,7 +22,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
-        schedule: { include: { studio: true } },
+        schedule: { include: { studio: { include: { category: true } } } },
         user: true,
       },
     });
@@ -57,10 +51,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       };
     }
 
-    if (
-      booking.paymentStatus === PaymentStatus.PENDING ||
-      !booking.paymentProof
-    ) {
+    if (booking.paymentStatus === "pending" || !booking.paymentProof) {
       await sendPaymentReminderEmail(bookingId);
       return {
         status: "pending_payment",
@@ -86,16 +77,14 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
         <ul>
           <li><strong>Tanggal Booking:</strong> ${booking.date.toLocaleDateString()}</li>
           <li><strong>Jam Booking:</strong> ${booking.date.toLocaleTimeString()}</li>
-          <li><strong>Kategori Studio:</strong> ${
-            booking.schedule.studio.category
-          }</li>
+          <li><strong>Kategori Studio:</strong> ${studio.category.name}</li>
           <li><strong>Studio:</strong> ${studio.name || "Unknown Studio"}</li>
           <li><strong>Harga:</strong> Rp ${
             studio.pricePerSession || "Unknown Price"
           }</li>
-           <li><strong>Metode Pembayaran:</strong> ${
-             booking.paymentMethod || "Unknown Payment Method"
-           }</li>
+          <li><strong>Metode Pembayaran:</strong> ${
+            booking.paymentMethod || "Unknown Payment Method"
+          }</li>
           ${
             paymentProofUrl
               ? `<li><strong>Bukti Pembayaran:</strong> <a href="${paymentProofUrl}" target="_blank">Lihat Bukti Pembayaran</a></li>`
@@ -119,7 +108,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
     return {
       bookingConfirmation: {
         date: booking.date.toISOString(),
-        studioCategory: booking.schedule.studio.category,
+        studioCategory: studio.category.name,
         studioName: studio.name,
         studioPrice: studio.pricePerSession,
         paymentMethod: booking.paymentMethod,

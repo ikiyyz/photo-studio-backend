@@ -1,11 +1,8 @@
 -- CreateEnum
-CREATE TYPE "StudioCategory" AS ENUM ('STUDIO_BERDUA', 'STUDIO_BEREMPAT', 'STUDIO_BESAR');
+CREATE TYPE "PaymentMethod" AS ENUM ('transfer_bank');
 
 -- CreateEnum
-CREATE TYPE "PaymentMethod" AS ENUM ('TRANSFER_BANK');
-
--- CreateEnum
-CREATE TYPE "PaymentStatus" AS ENUM ('PENDING', 'COMPLETED', 'FAILED');
+CREATE TYPE "PaymentStatus" AS ENUM ('pending', 'completed', 'failed');
 
 -- CreateTable
 CREATE TABLE "User" (
@@ -20,12 +17,23 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
+CREATE TABLE "StudioCategory" (
+    "id" TEXT NOT NULL,
+    "name" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "StudioCategory_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "Studio" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "description" TEXT,
     "images" TEXT[],
-    "category" "StudioCategory" NOT NULL,
+    "categoryId" TEXT NOT NULL,
     "pricePerSession" INTEGER NOT NULL,
     "openingHours" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -55,6 +63,7 @@ CREATE TABLE "Booking" (
     "phoneNumber" TEXT,
     "numberOfPeople" INTEGER NOT NULL,
     "date" TIMESTAMP(3) NOT NULL,
+    "theme" TEXT NOT NULL,
     "paymentMethod" "PaymentMethod" NOT NULL,
     "paymentStatus" "PaymentStatus" NOT NULL,
     "paymentProof" TEXT,
@@ -90,10 +99,16 @@ CREATE TABLE "BookingConfirmation" (
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "StudioCategory_slug_key" ON "StudioCategory"("slug");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "PaymentReminder_bookingId_key" ON "PaymentReminder"("bookingId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "BookingConfirmation_bookingId_key" ON "BookingConfirmation"("bookingId");
+
+-- AddForeignKey
+ALTER TABLE "Studio" ADD CONSTRAINT "Studio_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES "StudioCategory"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Schedule" ADD CONSTRAINT "Schedule_studioId_fkey" FOREIGN KEY ("studioId") REFERENCES "Studio"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

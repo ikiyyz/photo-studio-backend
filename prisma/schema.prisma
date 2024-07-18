@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
     provider = "prisma-client-js"
 }
@@ -10,20 +7,14 @@ datasource db {
     url      = env("DATABASE_URL")
 }
 
-enum StudioCategory {
-    STUDIO_BERDUA
-    STUDIO_BEREMPAT
-    STUDIO_BESAR
-}
-
 enum PaymentMethod {
-    TRANSFER_BANK
+    transfer_bank
 }
 
 enum PaymentStatus {
-    PENDING
-    COMPLETED
-    FAILED
+    pending
+    completed
+    failed
 }
 
 model User {
@@ -36,12 +27,22 @@ model User {
     updatedAt DateTime  @updatedAt
 }
 
+model StudioCategory {
+    id        String   @id @default(uuid())
+    name      String
+    slug      String   @unique
+    studios   Studio[]
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+}
+
 model Studio {
     id              String         @id @default(uuid())
     name            String
     description     String?
     images          String[]
-    category        StudioCategory
+    categoryId      String
+    category        StudioCategory @relation(fields: [categoryId], references: [id])
     pricePerSession Int
     openingHours    String
     schedules       Schedule[]
@@ -70,6 +71,7 @@ model Booking {
     phoneNumber         String?
     numberOfPeople      Int
     date                DateTime
+    theme               String
     paymentMethod       PaymentMethod
     paymentStatus       PaymentStatus
     paymentProof        String?
