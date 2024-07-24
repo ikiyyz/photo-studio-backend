@@ -19,7 +19,6 @@ router.post("/login", async (req: Request, res: Response) => {
       .json({ message: result.message, token: result.token });
   } catch (error) {
     console.error("Error in login:", error);
-
     return res.status(500).json({ message: "Kesalahan server internal" });
   }
 });
