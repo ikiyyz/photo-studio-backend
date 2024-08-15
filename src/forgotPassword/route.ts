@@ -3,7 +3,7 @@ import {
   sendResetPasswordEmail,
   resetPassword,
   verifyResetToken,
-} from "../service/forgotPasswordService";
+} from "./service";
 
 const router = express.Router();
 

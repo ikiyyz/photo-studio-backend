@@ -7,10 +7,6 @@ datasource db {
     url      = env("DATABASE_URL")
 }
 
-enum PaymentMethod {
-    transfer_bank
-}
-
 enum PaymentStatus {
     pending
     completed
@@ -33,7 +29,7 @@ model StudioCategory {
     slug      String   @unique
     studios   Studio[]
     createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    updatedAt DateTime @default(now())
 }
 
 model Studio {
@@ -67,18 +63,19 @@ model Booking {
     user                User                 @relation(fields: [userId], references: [id])
     userId              String
     name                String
-    email               String?
-    phoneNumber         String?
+    email               String
+    phoneNumber         String
     numberOfPeople      Int
     date                DateTime
     theme               String
-    paymentMethod       PaymentMethod
     paymentStatus       PaymentStatus
     paymentProof        String?
-    paymentReminder     PaymentReminder?
-    bookingConfirmation BookingConfirmation?
+    externalId          String?              @unique
+    invoiceUrl          String?              @unique
     createdAt           DateTime             @default(now())
     updatedAt           DateTime             @updatedAt
+    paymentReminder     PaymentReminder?
+    bookingConfirmation BookingConfirmation?
 }
 
 model PaymentReminder {

@@ -1,5 +1,5 @@
 import express, { Request, Response } from "express";
-import { registerUser } from "../service/registerService";
+import { registerUser } from "./service";
 
 const router = express.Router();
 

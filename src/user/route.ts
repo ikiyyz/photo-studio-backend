@@ -6,7 +6,7 @@ import {
   verifyToken,
   refreshToken,
   isTokenExpiringSoon,
-} from "../service/userService";
+} from "./service";
 
 const router = express.Router();
 

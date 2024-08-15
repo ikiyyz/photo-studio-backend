@@ -1,5 +1,5 @@
 import express, { Request, Response } from "express";
-import { sendPaymentReminderEmail } from "../service/paymentReminderService";
+import { sendPaymentReminderEmail } from "./service";
 
 const router = express.Router();
 

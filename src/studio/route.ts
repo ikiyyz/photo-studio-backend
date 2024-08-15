@@ -8,7 +8,7 @@ import {
   deleteStudio,
   isStudioAvailable,
   getStudiosByCategory,
-} from "../service/studioService";
+} from "./service";
 
 const router = express.Router();
 

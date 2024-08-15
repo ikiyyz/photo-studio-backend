@@ -1,5 +1,5 @@
 import express, { Request, Response } from "express";
-import { sendBookingConfirmationEmail } from "../service/bookingConfirmationService";
+import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import prisma from "../lib/db";
 
 const router = express.Router();
@@ -38,13 +38,10 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
         message: "Booking confirmation already sent for this booking",
         bookingConfirmation: result.bookingConfirmation,
         emailSent: result.emailSent,
-        emailInfo: result.emailInfo,
         date: booking.date.toISOString(),
         studioCategory: booking.schedule.studio.category.name,
         studioName: booking.schedule.studio.name,
         studioPrice: booking.schedule.studio.pricePerSession,
-        paymentMethod: booking.paymentMethod,
-        paymentProof: booking.paymentProof,
         email: booking.user.email,
       });
     }
@@ -53,13 +50,10 @@ router.post("/booking-confirmations", async (req: Request, res: Response) => {
       message: "Booking confirmation sent successfully",
       bookingConfirmation: result.bookingConfirmation,
       emailSent: result.emailSent,
-      emailInfo: result.emailInfo,
       date: booking.date.toISOString(),
       studioCategory: booking.schedule.studio.category.name,
       studioName: booking.schedule.studio.name,
       studioPrice: booking.schedule.studio.pricePerSession,
-      paymentMethod: booking.paymentMethod,
-      paymentProof: booking.paymentProof,
       email: booking.user.email,
     });
   } catch (error) {

@@ -5,7 +5,7 @@ import {
   getScheduleById,
   updateSchedule,
   deleteSchedule,
-} from "../service/scheduleService";
+} from "./service";
 
 const router = express.Router();
 

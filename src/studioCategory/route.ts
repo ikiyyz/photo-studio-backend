@@ -6,7 +6,7 @@ import {
   getStudioCategoryBySlug,
   updateStudioCategory,
   deleteStudioCategory,
-} from "../service/studioCategoryService";
+} from "./service";
 
 const router = express.Router();
 
