@@ -132,7 +132,7 @@ export async function createBooking(
       },
     });
 
-    // waktu untuk memperbarui status ketersediaan jadwal
+    // Waktu memperbarui status ketersediaan jadwal
     const now = new Date();
     const bookingStartTime = new Date(data.date);
     const timeToBookingStart = bookingStartTime.getTime() - now.getTime();
@@ -214,6 +214,18 @@ export async function updateBookingPayment(payload: any) {
     const booking = await prisma.booking.update({
       where: { id: external_id },
       data: { paymentStatus },
+      include: {
+        user: true,
+        schedule: {
+          include: {
+            studio: {
+              include: {
+                category: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (paymentStatus === PaymentStatus.completed) {
@@ -223,64 +235,28 @@ export async function updateBookingPayment(payload: any) {
 
       await sendBookingConfirmationEmail(booking.email, booking.id);
 
-      const schedule = await prisma.schedule.findUnique({
-        where: { id: booking.scheduleId },
-        include: { studio: { include: { category: true } } },
-      });
-
-      if (!schedule) {
+      if (!booking.schedule) {
         throw new Error("Jadwal tidak ditemukan.");
       }
 
-      const now = new Date();
-      const bookingStartTime = new Date(booking.date);
-
-      if (bookingStartTime > now) {
-        setTimeout(async () => {
-          await prisma.schedule.update({
-            where: { id: schedule.id },
-            data: { available: false },
-          });
-          await scheduleDeletion(
-            booking.id,
-            booking.date,
-            schedule.studio.category.slug
-          );
-        }, bookingStartTime.getTime() - now.getTime());
-      } else {
+      await scheduleDeletion(
+        booking.id,
+        booking.date,
+        booking.schedule.studio.category.slug
+      );
+    } else if (paymentStatus === PaymentStatus.failed) {
+      // status pembayaran gagal
+      if (booking.schedule) {
         await prisma.schedule.update({
-          where: { id: schedule.id },
-          data: { available: false },
-        });
-        await scheduleDeletion(
-          booking.id,
-          booking.date,
-          schedule.studio.category.slug
-        );
-      }
-    }
-
-    if (paymentStatus === PaymentStatus.failed) {
-      const bookingWithSchedule = await prisma.booking.findUnique({
-        where: { id: external_id },
-        include: {
-          user: true,
-          schedule: { include: { studio: { include: { category: true } } } },
-        },
-      });
-
-      if (bookingWithSchedule && bookingWithSchedule.schedule) {
-        await prisma.schedule.update({
-          where: { id: bookingWithSchedule.schedule.id },
+          where: { id: booking.schedule.id },
           data: { available: true },
         });
 
-        // Kirim email notifikasi jika pembayaran gagal
-        if (bookingWithSchedule.email) {
+        if (booking.email) {
           await sendFailureNotificationEmail(
-            bookingWithSchedule.email,
-            bookingWithSchedule.id,
-            bookingWithSchedule.user
+            booking.email,
+            booking.id,
+            booking.user
           );
         }
       }
@@ -306,7 +282,7 @@ async function scheduleDeletion(
   let deleteAfterMinutes: number;
   switch (studioCategorySlug) {
     case "small-studio":
-      deleteAfterMinutes = 15;
+      deleteAfterMinutes = 1;
       break;
     case "medium-studio":
       deleteAfterMinutes = 25;
@@ -320,53 +296,43 @@ async function scheduleDeletion(
 
   const now = new Date();
   const bookingEndTime = new Date(
-    bookingDate.getTime() + deleteAfterMinutes * 60000
+    Math.max(now.getTime(), bookingDate.getTime()) + deleteAfterMinutes * 60000
   );
   const delay = bookingEndTime.getTime() - now.getTime();
 
-  if (delay > 0) {
-    setTimeout(async () => {
-      try {
-        const booking = await prisma.booking.findUnique({
-          where: { id: bookingId },
-        });
+  setTimeout(async () => {
+    try {
+      const booking = await prisma.booking.findUnique({
+        where: { id: bookingId },
+      });
 
-        if (!booking || booking.paymentStatus === PaymentStatus.pending) {
-          return;
-        }
+      if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
+        return;
+      }
 
-        await prisma.bookingConfirmation.deleteMany({
-          where: { bookingId },
-        });
+      await prisma.bookingConfirmation.deleteMany({
+        where: { bookingId },
+      });
 
-        await prisma.paymentReminder.deleteMany({
-          where: { bookingId },
-        });
+      await prisma.paymentReminder.deleteMany({
+        where: { bookingId },
+      });
 
-        await prisma.booking.delete({
-          where: { id: bookingId },
-        });
-        console.log("Penghapusan booking berhasil.");
+      await prisma.booking.delete({
+        where: { id: bookingId },
+      });
+      console.log(`Penghapusan booking ${bookingId} berhasil.`);
 
-        const schedule = await prisma.schedule.findUnique({
-          where: { id: booking.scheduleId },
-          include: { studio: { include: { category: true } } },
-        });
-
-        if (!schedule) {
-          console.error("Jadwal tidak ditemukan.");
-          return;
-        }
-
+      if (booking.scheduleId) {
         await prisma.schedule.update({
-          where: { id: schedule.id },
+          where: { id: booking.scheduleId },
           data: { available: true },
         });
-      } catch (error) {
-        console.error("Error deleting booking:", error);
       }
-    }, delay);
-  }
+    } catch (error) {
+      console.error("Error deleting booking:", error);
+    }
+  }, delay);
 }
 
 function isValidPhoneNumber(phoneNumber: string): boolean {
