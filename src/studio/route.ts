@@ -8,6 +8,7 @@ import {
   deleteStudio,
   isStudioAvailable,
   getStudiosByCategory,
+  getStudioBySlug,
 } from "./service";
 
 const router = express.Router();
@@ -18,6 +19,35 @@ router.get("/studios", async (req: Request, res: Response) => {
     res.json(studios);
   } catch (error) {
     console.error("Error fetching studios:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/studio/:slug", async (req: Request, res: Response) => {
+  const { slug } = req.params;
+
+  try {
+    const studio = await getStudioBySlug(slug);
+
+    if (studio) {
+      const schedules = await getSchedulesByStudioId(studio.id);
+      res.json(schedules);
+    } else {
+      res.status(404).json({ message: "Studio not found" });
+    }
+  } catch (error) {
+    console.error("Error fetching schedules by studio slug:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+});
+
+router.get("/studios/category/:slug", async (req: Request, res: Response) => {
+  const { slug } = req.params;
+  try {
+    const studios = await getStudiosByCategory(slug);
+    res.json(studios);
+  } catch (error) {
+    console.error("Error fetching studios by category:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
@@ -47,6 +77,7 @@ router.get("/studios/:id/schedules", async (req: Request, res: Response) => {
 router.post("/studios", async (req: Request, res: Response) => {
   const {
     name,
+    slug,
     description,
     images,
     categoryId,
@@ -58,6 +89,7 @@ router.post("/studios", async (req: Request, res: Response) => {
   try {
     const studio = await createStudio({
       name,
+      slug,
       description,
       images,
       categoryId,
@@ -76,6 +108,7 @@ router.put("/studios/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   const {
     name,
+    slug,
     description,
     images,
     categoryId,
@@ -85,6 +118,7 @@ router.put("/studios/:id", async (req: Request, res: Response) => {
   try {
     const updatedStudio = await updateStudio(id, {
       name,
+      slug,
       description,
       images,
       categoryId,
@@ -102,34 +136,25 @@ router.delete("/studios/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
     await deleteStudio(id);
-    res.json({ message: "Studio deleted successfully" });
+    res.status(204).end();
   } catch (error) {
     console.error("Error deleting studio:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
 
-router.get("/studios/:id/availability", async (req: Request, res: Response) => {
-  const { id } = req.params;
-
-  try {
-    const result = await isStudioAvailable(id);
-    res.json(result);
-  } catch (error) {
-    console.error("Error checking studio availability:", error);
-    res.status(500).json({ message: "Internal server error" });
+router.get(
+  "/studios/:studioId/availability",
+  async (req: Request, res: Response) => {
+    const { studioId } = req.params;
+    try {
+      const { available, message } = await isStudioAvailable(studioId);
+      res.json({ available, message });
+    } catch (error) {
+      console.error("Error checking studio availability:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
   }
-});
-
-router.get("/studios/category/:slug", async (req: Request, res: Response) => {
-  const { slug } = req.params;
-  try {
-    const studios = await getStudiosByCategory(slug);
-    res.json(studios);
-  } catch (error) {
-    console.error("Error fetching studios by category:", error);
-    res.status(500).json({ message: "Internal server error" });
-  }
-});
+);
 
 export default router;

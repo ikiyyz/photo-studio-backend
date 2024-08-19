@@ -1,7 +1,3 @@
-CREATE TYPE "PaymentMethod" AS ENUM (
-  'transfer_bank'
-);
-
 CREATE TYPE "PaymentStatus" AS ENUM (
   'pending',
   'completed',
@@ -28,6 +24,7 @@ CREATE TABLE "StudioCategory" (
 CREATE TABLE "Studio" (
   "id" String PRIMARY KEY DEFAULT (uuid()),
   "name" String,
+  "slug" String UNIQUE,
   "description" String,
   "images" String[],
   "categoryId" String,
@@ -55,9 +52,10 @@ CREATE TABLE "Booking" (
   "numberOfPeople" Int,
   "date" DateTime,
   "theme" String,
-  "paymentMethod" String,
-  "paymentStatus" String,
   "paymentProof" String,
+  "externalId" String UNIQUE,
+  "invoiceUrl" String UNIQUE,
+  "paymentStatus" String,
   "createdAt" DateTime DEFAULT (now()),
   "updatedAt" DateTime DEFAULT (now())
 );

@@ -6,6 +6,7 @@ interface Schedule {
 
 interface CreateStudioData {
   name: string;
+  slug: string;
   description?: string;
   images: string[];
   categoryId: string;
@@ -21,7 +22,6 @@ export async function getStudios() {
     });
   } catch (error) {
     console.error("Error fetching studios:", error);
-
     throw new Error("Error fetching studios");
   }
 }
@@ -40,12 +40,32 @@ export async function getStudioById(id: string) {
   }
 }
 
+export async function getStudioBySlug(slug: string) {
+  try {
+    const studio = await prisma.studio.findUnique({
+      where: { slug },
+    });
+
+    if (!studio) {
+      throw new Error("Studio not found");
+    }
+
+    return studio;
+  } catch (error) {
+    console.error("Error fetching studio:", error);
+    throw new Error("Error fetching studio");
+  }
+}
+
 export async function getSchedulesByStudioId(studioId: string) {
   try {
-    return await prisma.schedule.findMany({ where: { studioId } });
+    const schedules = await prisma.schedule.findMany({
+      where: { studioId },
+    });
+
+    return schedules;
   } catch (error) {
     console.error("Error fetching schedules:", error);
-
     throw new Error("Error fetching schedules");
   }
 }
@@ -59,6 +79,7 @@ export async function createStudio(data: CreateStudioData) {
     return await prisma.studio.create({
       data: {
         name: data.name,
+        slug: data.slug,
         description: data.description,
         images: data.images,
         categoryId: data.categoryId,
@@ -72,7 +93,6 @@ export async function createStudio(data: CreateStudioData) {
     });
   } catch (error) {
     console.error("Error creating studio:", error);
-
     throw new Error("Error creating studio");
   }
 }
@@ -81,6 +101,7 @@ export async function updateStudio(
   id: string,
   data: {
     name?: string;
+    slug?: string;
     description?: string;
     images?: string[];
     categoryId?: string;
@@ -94,6 +115,7 @@ export async function updateStudio(
       where: { id },
       data: {
         name: data.name,
+        slug: data.slug,
         description: data.description,
         images: data.images,
         categoryId: data.categoryId,
@@ -104,7 +126,6 @@ export async function updateStudio(
     });
   } catch (error) {
     console.error("Error updating studio:", error);
-
     throw new Error("Error updating studio");
   }
 }
@@ -128,7 +149,6 @@ export async function deleteStudio(id: string) {
     await prisma.studio.delete({ where: { id } });
   } catch (error) {
     console.error("Error deleting studio:", error);
-
     throw new Error("Error deleting studio");
   }
 }
@@ -161,7 +181,6 @@ export async function isStudioAvailable(
     }
   } catch (error) {
     console.error("Error checking studio availability:", error);
-
     throw new Error("Error checking studio availability");
   }
 }
@@ -180,7 +199,6 @@ export async function getStudiosByCategory(slug: string) {
     });
   } catch (error) {
     console.error("Error fetching studios by category:", error);
-
     throw new Error("Error fetching studios by category");
   }
 }

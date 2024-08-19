@@ -35,6 +35,7 @@ model StudioCategory {
 model Studio {
     id              String         @id @default(uuid())
     name            String
+    slug            String         @unique
     description     String?
     images          String[]
     categoryId      String

@@ -157,7 +157,7 @@ export async function createBooking(
 
     const invoiceData = await createInvoice({
       external_id: booking.id,
-      description: `Payment for booking ${booking.id}`,
+      description: `Payment for booking - ${schedule.studio.name} (${schedule.studio.category.name})`,
       amount: schedule.studio.pricePerSession,
       success_redirect_url: "http://localhost:5173/booking-confirmation",
       failure_redirect_url: "http://localhost:5173/booking-confirmation",
@@ -282,7 +282,7 @@ async function scheduleDeletion(
   let deleteAfterMinutes: number;
   switch (studioCategorySlug) {
     case "small-studio":
-      deleteAfterMinutes = 1;
+      deleteAfterMinutes = 15;
       break;
     case "medium-studio":
       deleteAfterMinutes = 25;
