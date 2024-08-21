@@ -187,6 +187,16 @@ export async function registerUser(
         name,
         email,
         password: hashedPassword,
+        profile: {
+          create: {
+            username: name.split(" ")[0],
+            email,
+            phoneNumber: "",
+          },
+        },
+      },
+      include: {
+        profile: true,
       },
     });
 

@@ -11,13 +11,31 @@ interface DecodedToken extends JwtPayload {
   userId: string;
 }
 
+export async function getUserProfile(userId: string) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        profile: true,
+      },
+    });
+    return user;
+  } catch (error) {
+    console.error("Error fetching user profile:", error);
+    throw new Error("Error fetching user profile");
+  }
+}
+
 export async function getUsers() {
   try {
-    const users = await prisma.user.findMany();
+    const users = await prisma.user.findMany({
+      include: {
+        profile: true,
+      },
+    });
     return users;
   } catch (error) {
     console.error("Error fetching users:", error);
-
     throw new Error("Error fetching users");
   }
 }
@@ -26,25 +44,14 @@ export async function getUserById(id: string) {
   try {
     const user = await prisma.user.findUnique({
       where: { id: String(id) },
+      include: {
+        profile: true,
+      },
     });
     return user;
   } catch (error) {
     console.error("Error fetching user:", error);
-
     throw new Error("Error fetching user");
-  }
-}
-
-export async function getUserProfile(userId: string) {
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-    });
-    return user;
-  } catch (error) {
-    console.error("Error fetching user profile:", error);
-
-    throw new Error("Error fetching user profile");
   }
 }
 
@@ -57,7 +64,6 @@ export function verifyToken(token: string): DecodedToken {
     throw new Error("Invalid token payload");
   } catch (error) {
     console.error("Error verifying token:", error);
-
     throw new Error("Invalid token");
   }
 }
@@ -73,7 +79,6 @@ export function refreshToken(token: string): string {
     return newToken;
   } catch (error) {
     console.error("Error refreshing token:", error);
-
     throw new Error("Invalid token");
   }
 }

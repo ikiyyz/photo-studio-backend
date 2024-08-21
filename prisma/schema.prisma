@@ -13,23 +13,37 @@ enum PaymentStatus {
     failed
 }
 
+model Profile {
+    id          String   @id @default(uuid())
+    userId      String   @unique
+    user        User     @relation(fields: [userId], references: [id])
+    username    String   @unique
+    email       String   @unique
+    phoneNumber String
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+}
+
 model User {
-    id        String    @id @default(uuid())
+    id        String   @id @default(uuid())
     name      String
-    email     String    @unique
+    email     String   @unique
     password  String
-    bookings  Booking[]
-    createdAt DateTime  @default(now())
-    updatedAt DateTime  @updatedAt
+    profile   Profile?
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    bookings Booking[]
 }
 
 model StudioCategory {
     id        String   @id @default(uuid())
     name      String
     slug      String   @unique
-    studios   Studio[]
     createdAt DateTime @default(now())
     updatedAt DateTime @default(now())
+
+    studios Studio[]
 }
 
 model Studio {
@@ -37,24 +51,26 @@ model Studio {
     name            String
     slug            String         @unique
     description     String?
-    images          String[]
     categoryId      String
     category        StudioCategory @relation(fields: [categoryId], references: [id])
     pricePerSession Int
     openingHours    String
-    schedules       Schedule[]
     createdAt       DateTime       @default(now())
     updatedAt       DateTime       @updatedAt
+
+    images    String[]
+    schedules Schedule[]
 }
 
 model Schedule {
-    id        String    @id @default(uuid())
-    studio    Studio    @relation(fields: [studioId], references: [id])
+    id        String   @id @default(uuid())
+    studio    Studio   @relation(fields: [studioId], references: [id])
     studioId  String
     available Boolean
-    bookings  Booking[]
-    createdAt DateTime  @default(now())
-    updatedAt DateTime  @updatedAt
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    bookings Booking[]
 }
 
 model Booking {

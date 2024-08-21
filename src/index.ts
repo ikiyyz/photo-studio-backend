@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import registerRoute from "./register/route";
 import loginRoute from "./login/route";
 import forgotPasswordRoute from "./forgotPassword/route";
-import userRoute from "./user/route";
+import userRoute from "./profile/route";
 import studioRoute from "./studio/route";
 import studioCategoryRoute from "./studioCategory/route";
 import scheduleRoute from "./schedule/route";
