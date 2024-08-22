@@ -1,4 +1,5 @@
 import express, { Request, Response } from "express";
+import prisma from "../lib/db";
 import { createBooking, getBookingById, updateBookingPayment } from "./service";
 import dotenv from "dotenv";
 
@@ -7,6 +8,10 @@ dotenv.config();
 const router = express.Router();
 
 const WEBHOOK_TOKEN = process.env.WEBHOOK_TOKEN as string;
+
+if (!WEBHOOK_TOKEN) {
+  throw new Error("Environment variables must be defined");
+}
 
 router.post("/bookings", async (req: Request, res: Response) => {
   const { scheduleId, name, email, phoneNumber, numberOfPeople, date, theme } =
@@ -27,6 +32,19 @@ router.post("/bookings", async (req: Request, res: Response) => {
   const numPeople = parseInt(numberOfPeople, 10);
   if (isNaN(numPeople) || numPeople <= 0) {
     return res.status(400).json({ error: "Jumlah orang harus lebih dari 0" });
+  }
+
+  // Validasi pengguna
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    return res.status(400).json({ error: "Email tidak valid" });
+  }
+
+  if (user.name !== name) {
+    return res.status(400).json({ error: "Nama tidak sesuai dengan email" });
   }
 
   try {

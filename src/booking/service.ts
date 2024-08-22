@@ -12,6 +12,10 @@ dotenv.config();
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const XENDIT_SECRET_KEY = process.env.XENDIT_SECRET_KEY as string;
 
+if (!JWT_SECRET || !XENDIT_SECRET_KEY) {
+  throw new Error("Environment variables must be defined");
+}
+
 enum PaymentStatus {
   pending = "pending",
   completed = "completed",
@@ -102,18 +106,6 @@ export async function createBooking(
       throw new Error("Waktu booking tidak sesuai dengan jam buka studio");
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: data.email },
-    });
-
-    if (!user) {
-      throw new Error("Email tidak valid");
-    }
-
-    if (user.name !== data.name) {
-      throw new Error("Nama tidak sesuai dengan email");
-    }
-
     if (!isValidPhoneNumber(data.phoneNumber)) {
       throw new Error("Nomor telepon tidak valid");
     }
@@ -181,6 +173,30 @@ export async function createBooking(
       throw new Error("Unknown error creating booking");
     }
   }
+}
+
+function isValidPhoneNumber(phoneNumber: string): boolean {
+  const parsedPhoneNumber = parsePhoneNumberFromString(phoneNumber, "ID");
+
+  if (!parsedPhoneNumber || !parsedPhoneNumber.isValid()) {
+    return false;
+  }
+
+  const digitCount: { [digit: string]: number } = {};
+  for (let i = 0; i < phoneNumber.length; i++) {
+    const digit = phoneNumber[i];
+    if (digit >= "0" && digit <= "9") {
+      digitCount[digit] = (digitCount[digit] || 0) + 1;
+      if (digitCount[digit] >= 7) {
+        return false;
+      }
+    }
+  }
+
+  // nomor telepon valid (antara 9 dan 13 digit)
+  const { nationalNumber } = parsedPhoneNumber;
+
+  return nationalNumber.length >= 9 && nationalNumber.length <= 13;
 }
 
 export async function getBookingById(bookingId: string) {
@@ -333,9 +349,4 @@ async function scheduleDeletion(
       console.error("Error deleting booking:", error);
     }
   }, delay);
-}
-
-function isValidPhoneNumber(phoneNumber: string): boolean {
-  const parsedPhoneNumber = parsePhoneNumberFromString(phoneNumber, "ID");
-  return parsedPhoneNumber ? parsedPhoneNumber.isValid() : false;
 }
