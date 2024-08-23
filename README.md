@@ -1,71 +1,80 @@
 # Photo Studio Booking Application
 
-Welcome to the Photo Studio Booking Application, where users can conveniently book photo sessions online. This application provides various features that allow users to explore different photo studios, make bookings, and manage their accounts seamlessly.
+Welcome to the Photo Studio Booking Application, a platform for booking photo sessions online. This application offers a range of features for users to explore studios, manage bookings, and handle account-related activities seamlessly.
 
 ## Key Features
 
-- **User Account Management**: Users can register, log in to their accounts, and manage their personal information.
-- **Studio Search and Selection**: Users can search for studios based on categories (studio for two, studio for four, large studio) and select their preferred studio.
-- **Studio Booking**: Users can choose the date, time, and specific studio for their photo session.
-- **Payment**: The system supports bank transfer as a payment method to facilitate transactions.
-- **Booking Confirmation and Reminder**: Users receive booking confirmation and payment reminders via email.
-- **Booking Management**: Users can view and manage their booking statuses.
+- **User Account Management**:
+
+  - Users can register, log in, and manage their profiles.
+  - Each user has a unique profile with details such as username, email, and phone number.
+
+- **Studio Category and Studio Management**:
+
+  - Studios are categorized into types like Small Studio, Medium Studio, and Large Studio.
+  - Each category has different session durations, such as: Small Studio (15 minutes), Medium Studio (25 minutes), Large Studio (45 minutes).
+  - Each studio includes details like description, price per session, and opening hours.
+
+- **Studio Booking**:
+
+  - Users can browse studio schedules, select a studio category, date, and time, and make a booking.
+  - The system enforces logical booking intervals, including breaks between sessions based on studio category.
+
+- **Voucher System**:
+
+  - Users can apply discount vouchers to their bookings. Vouchers come with unique codes, discount values, and expiration dates.
+
+- **Payment Management**:
+
+  - Supports various payment methods via Xendit integration, including bank transfers, virtual accounts, credit/debit cards, and e-wallets.
+  - Users can monitor payment statuses such as pending, completed, or failed.
+  - Automatic payment reminders are sent for pending payments.
+
+- **Booking Confirmation and Reminder**:
+
+  - Confirmation emails are sent for bookings.
+  - Automated payment reminders are sent for pending payments.
+
+- **Booking Management**:
+
+  - Users can view and manage their booking details, check the status of their bookings, and view invoices.
+
+- **Schedules and Availability**:
+  - Each studio has a schedule that tracks availability and manages bookings.
+  - The system handles multiple schedules per studio to accommodate various booking sessions, with appropriate breaks as per the studio category.
 
 ## Database Design ERD
 
 ![ERD](./assets/foto-studio-erd.svg)
 
-## User Journey:
+## Technologies Used
 
-1. **Accessing the Website**
+- **Prisma ORM**: For database operations.
+- **PostgreSQL**: Database provider.
+- **Express.js**: Backend API.
+- **React.js**: Frontend UI.
+- **Nodemailer**: Email notifications.
+- **TypeScript**: For type safety and better development experience.
 
-   - Visitors access the photo studio booking website.
-   - The homepage displays information about photo studios, studio categories, and prices.
+## Prisma Schema Overview
 
-2. **Registration**
+The database schema includes:
 
-   - Visitors click on the "Sign Up" button to create a new account.
-   - They fill out the registration form with details such as name, email, and password.
-   - Visitors click "Sign Up" to complete the registration process.
+- **User**: Manages user details and bookings.
+- **Profile**: Stores user-specific details, linked to each user.
+- **StudioCategory**: Defines categories for studios, including session durations.
+- **Studio**: Stores information about individual studios, linked to their categories.
+- **Schedule**: Tracks studio availability and manages booking schedules.
+- **Voucher**: Manages discount vouchers.
+- **Booking**: Handles booking details, including user information, selected schedules, payment status, and associated vouchers.
+- **PaymentReminder**: Sends reminders for pending payments.
+- **BookingConfirmation**: Manages the confirmation status of bookings.
 
-3. **Login**
+## Setup and Installation
 
-   - Visitors click on the "Login" button to access their accounts.
-   - They enter their email address and password.
-   - Visitors click "Login" to enter their accounts.
-
-4. **Selecting Studio Category**
-
-   - Users select the studio category they are interested in (studio for two, studio for four, or large studio).
-   - They view the list of available studios in that category.
-
-5. **Choosing a Studio**
-
-   - Users choose the studio they want to book.
-   - They view information about the studio, including studio photos, prices, and operating hours.
-
-6. **Selecting Date and Time**
-
-   - Users select the date and time for their photo session.
-   - They check the availability of the studio at that date and time.
-
-7. **Filling Booking Form**
-
-   - Users fill out the booking form with details such as name, email, phone number, and number of people to be photographed.
-   - They select the payment method (bank transfer).
-
-8. **Making Payment**
-
-   - Users receive information about the destination bank account for transferring payment.
-   - They transfer the payment to the designated bank account.
-   - Users confirm the payment by entering the transfer code on the website.
-
-9. **Receiving Booking Confirmation**
-
-   - Users receive a booking confirmation email containing details about the date, time, and booked studio.
-   - They also receive a payment reminder email if the payment has not been completed.
-
-10. **Visiting the Photo Studio**
-    - Users arrive at the photo studio on the scheduled date and time.
-    - They present the booking confirmation email to the studio staff.
-    - Users proceed with their photo session.
+1. Clone the repository.
+2. Install dependencies: `npm install` or `yarn install`.
+3. Configure your `.env` file with `DATABASE_URL`.
+4. Generate Prisma Client: `npm run generate` or `yarn generate`.
+5. Run Prisma migrations to set up the database schema: `npx prisma migrate dev`.
+6. Start the application with: `npm start` or `yarn start`.
