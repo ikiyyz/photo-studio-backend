@@ -28,6 +28,9 @@ const createInvoice = async (data: {
   amount: number;
   success_redirect_url: string;
   failure_redirect_url: string;
+  customer_name: string;
+  customer_phoneNumber: string;
+  customer_email: string;
 }) => {
   try {
     const response = await axios.post(
@@ -38,6 +41,15 @@ const createInvoice = async (data: {
         currency: "IDR",
         success_redirect_url: data.success_redirect_url,
         failure_redirect_url: data.failure_redirect_url,
+        customer: {
+          given_names: data.customer_name,
+          email: data.customer_email,
+          mobile_number: data.customer_phoneNumber,
+        },
+        customer_notification_preference: {
+          invoice_paid: [],
+          invoice_expired: [],
+        },
         items: [
           {
             name: data.description,
@@ -97,7 +109,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 19;
+    const closingHour = 23;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
@@ -151,8 +163,11 @@ export async function createBooking(
       external_id: booking.id,
       description: `Payment for booking - ${schedule.studio.name} (${schedule.studio.category.name})`,
       amount: schedule.studio.pricePerSession,
-      success_redirect_url: "http://localhost:5173/booking-confirmation",
-      failure_redirect_url: "http://localhost:5173/booking-confirmation",
+      success_redirect_url: "http://localhost:5173/cart",
+      failure_redirect_url: "http://localhost:5173/cart",
+      customer_name: booking.name,
+      customer_phoneNumber: booking.phoneNumber,
+      customer_email: booking.email,
     });
 
     await prisma.booking.update({
