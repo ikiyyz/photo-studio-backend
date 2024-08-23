@@ -63,6 +63,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       include: {
         schedule: { include: { studio: { include: { category: true } } } },
         user: true,
+        Voucher: true,
       },
     });
 
@@ -90,13 +91,29 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       };
     }
 
+    const now = new Date();
+
+    const formattedDate: string = now.toLocaleDateString("id-ID", {
+      day: "2-digit",
+      month: "long",
+      year: "numeric",
+    });
+    const formattedTime: string = now.toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    const { schedule, user } = booking;
+    const { studio } = schedule;
+
+    const originalPrice = studio.pricePerSession || 0;
+    const discount = booking.discountApplied || 0;
+    const finalPrice = discount ? originalPrice - discount : originalPrice;
+
     let paymentChannel = "Unknown";
     if (booking.externalId) {
       paymentChannel = await getPaymentMethodFromXendit(booking.externalId);
     }
-
-    const { schedule, user } = booking;
-    const { studio } = schedule;
 
     const accessToken = await oAuth2Client.getAccessToken();
     const transporter = nodemailer.createTransport({
@@ -130,8 +147,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
               <tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 8px; color: #4b5563;">
                   <ul style="list-style-type: none; padding: 0; margin: 0;">
-                    <li><strong>Tanggal Booking:</strong> ${booking.date.toLocaleDateString()}</li>
-                    <li><strong>Jam Booking:</strong> ${booking.date.toLocaleTimeString()}</li>
+                    <li><strong>Tanggal dan jam:</strong> ${formattedDate} ${formattedTime}</li>
                     <li><strong>Studio:</strong> ${
                       studio.name || "Unknown Studio"
                     }</li>
@@ -160,12 +176,12 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
               </tr>
               <tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 8px; color: #4b5563;"><strong>Subtotal:</strong> IDR ${
-                  studio.pricePerSession || "Unknown Price"
+                  finalPrice || "Unknown Price"
                 }</td>
               </tr>
               <tr style="border-bottom: 1px solid #e5e7eb;">
                 <td style="padding: 8px; color: #4b5563;"><strong>Total:</strong> IDR ${
-                  studio.pricePerSession || "Unknown Price"
+                  finalPrice || "Unknown Price"
                 }</td>
               </tr>
             </table>

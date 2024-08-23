@@ -14,8 +14,16 @@ if (!WEBHOOK_TOKEN) {
 }
 
 router.post("/bookings", async (req: Request, res: Response) => {
-  const { scheduleId, name, email, phoneNumber, numberOfPeople, date, theme } =
-    req.body;
+  const {
+    scheduleId,
+    name,
+    email,
+    phoneNumber,
+    numberOfPeople,
+    date,
+    theme,
+    voucherCode,
+  } = req.body;
 
   if (
     !scheduleId ||
@@ -53,6 +61,24 @@ router.post("/bookings", async (req: Request, res: Response) => {
       return res.status(401).json({ error: "Token tidak ditemukan" });
     }
 
+    // voucher jika ada
+    let voucherId: string | undefined;
+    if (voucherCode) {
+      const voucher = await prisma.voucher.findUnique({
+        where: { code: voucherCode },
+      });
+
+      if (!voucher) {
+        return res.status(400).json({ error: "Voucher tidak valid" });
+      }
+
+      if (new Date() > voucher.expirationDate) {
+        return res.status(400).json({ error: "Voucher telah kedaluwarsa" });
+      }
+
+      voucherId = voucher.id;
+    }
+
     const { booking, invoiceUrl } = await createBooking(token, {
       scheduleId,
       name,
@@ -61,12 +87,14 @@ router.post("/bookings", async (req: Request, res: Response) => {
       numberOfPeople: numPeople,
       date,
       theme,
+      voucherId,
     });
 
     res.status(201).json({
       message: "Booking berhasil dibuat",
       bookingId: booking.id,
       invoiceUrl: invoiceUrl,
+      finalPrice: booking.finalPrice,
     });
   } catch (error) {
     console.error("Error creating booking:", error);

@@ -93,6 +93,7 @@ export async function createBooking(
     numberOfPeople: number;
     date: string;
     theme: string;
+    voucherId?: string;
   }
 ) {
   try {
@@ -109,7 +110,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 23;
+    const closingHour = 25;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
@@ -120,6 +121,23 @@ export async function createBooking(
 
     if (!isValidPhoneNumber(data.phoneNumber)) {
       throw new Error("Nomor telepon tidak valid");
+    }
+
+    let amount = schedule.studio.pricePerSession;
+    let discountApplied: number | null = null;
+    let finalPrice = amount;
+
+    if (data.voucherId) {
+      const voucher = await prisma.voucher.findUnique({
+        where: { id: data.voucherId },
+      });
+
+      if (voucher && voucher.expirationDate > new Date()) {
+        discountApplied = (amount * voucher.discount) / 100;
+        finalPrice = amount - discountApplied; // Hitung harga setelah diskon
+      } else {
+        throw new Error("Voucher tidak valid atau sudah kadaluarsa");
+      }
     }
 
     const booking = await prisma.booking.create({
@@ -133,10 +151,12 @@ export async function createBooking(
         date: new Date(data.date),
         theme: data.theme,
         paymentStatus: PaymentStatus.pending,
+        voucherId: data.voucherId,
+        discountApplied: discountApplied, // diskon yang diterapkan
+        finalPrice, // harga akhir
       },
     });
 
-    // Waktu memperbarui status ketersediaan jadwal
     const now = new Date();
     const bookingStartTime = new Date(data.date);
     const timeToBookingStart = bookingStartTime.getTime() - now.getTime();
@@ -162,7 +182,7 @@ export async function createBooking(
     const invoiceData = await createInvoice({
       external_id: booking.id,
       description: `Payment for booking - ${schedule.studio.name} (${schedule.studio.category.name})`,
-      amount: schedule.studio.pricePerSession,
+      amount: finalPrice,
       success_redirect_url: "http://localhost:5173/cart",
       failure_redirect_url: "http://localhost:5173/cart",
       customer_name: booking.name,

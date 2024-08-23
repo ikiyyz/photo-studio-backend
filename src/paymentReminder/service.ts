@@ -70,6 +70,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
       include: {
         schedule: { include: { studio: { include: { category: true } } } },
         user: true,
+        Voucher: true,
       },
     });
 
@@ -100,8 +101,14 @@ async function sendPaymentReminderEmail(bookingId: string) {
       hour: "2-digit",
       minute: "2-digit",
     });
+
     const { schedule, user } = booking;
     const { studio } = schedule;
+
+    // hitung harga akhir setelah diskon atau harga asli jika tidak ada voucher
+    const originalPrice = studio.pricePerSession || 0;
+    const discount = booking.discountApplied || 0;
+    const finalPrice = discount ? originalPrice - discount : originalPrice;
 
     let paymentChannel = "Unknown";
     let invoiceUrl = "#";
@@ -175,7 +182,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                         </tr> 
                         <tr style="border-collapse:collapse"> 
                           <td class="m_-675733801607683324es-m-p0l" bgcolor="#ffffff" align="center" style="Margin:0;padding-top:5px;padding-bottom:5px;padding-right:5px;padding-left:20px"><p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:54px;color:#333333;font-size:40px;font-weight:400"> IDR ${
-                            studio.pricePerSession || "Unknown Price"
+                            finalPrice || "Unknown Price"
                           }</p></td> 
                         </tr> 
                         <tr style="border-collapse:collapse"> 
@@ -207,12 +214,10 @@ async function sendPaymentReminderEmail(bookingId: string) {
                                 } (${schedule.studio.category.name}) * 1 
                               </div> 
                               <div style="font-weight:400;font-size:12px;line-height:18px">
-                                IDR ${
-                                  studio.pricePerSession || "Unknown Price"
-                                } 
+                                IDR ${finalPrice || "Unknown Price"} 
                               </div></td> 
                               <td width="28%" style="padding:0;Margin:0;padding-top:15px;padding-bottom:15px;vertical-align:top;font-weight:400;font-size:14px;line-height:19px" align="right">IDR ${
-                                studio.pricePerSession || "Unknown Price"
+                                finalPrice || "Unknown Price"
                               }</td> 
                             </tr> 
                           </tbody></table> </td> 
@@ -228,7 +233,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                             <tr style="border-collapse:collapse"> 
                               <td align="left" style="padding:0;Margin:0;padding-top:5px;padding-bottom:5px;font-weight:400;font-size:14px;line-height:21px">Total</td> 
                               <td style="padding:0;Margin:0;padding-top:5px;padding-bottom:5px;text-align:right;font-weight:700;font-size:20px;line-height:30px">IDR ${
-                                studio.pricePerSession || "Unknown Price"
+                                finalPrice || "Unknown Price"
                               }</td> 
                             </tr> 
                           </tbody></table> </td> 

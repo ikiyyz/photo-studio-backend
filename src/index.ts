@@ -9,6 +9,7 @@ import studioRoute from "./studio/route";
 import studioCategoryRoute from "./studioCategory/route";
 import scheduleRoute from "./schedule/route";
 import bookingRoute from "./booking/route";
+import voucherRoute from "./voucher/route";
 import bookingConfirmationRoute from "./bookingConfirmation/route";
 import paymentReminderRoute from "./paymentReminder/route";
 
@@ -28,6 +29,7 @@ app.use("/", studioRoute);
 app.use("/", studioCategoryRoute);
 app.use("/", scheduleRoute);
 app.use("/", bookingRoute);
+app.use("/", voucherRoute);
 app.use("/", bookingConfirmationRoute);
 app.use("/", paymentReminderRoute);
 

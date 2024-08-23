@@ -73,6 +73,17 @@ model Schedule {
     bookings Booking[]
 }
 
+model Voucher {
+    id             String   @id @default(uuid())
+    code           String   @unique
+    discount       Float
+    expirationDate DateTime
+    createdAt      DateTime @default(now())
+    updatedAt      DateTime @updatedAt
+
+    bookings Booking[]
+}
+
 model Booking {
     id                  String               @id @default(uuid())
     schedule            Schedule             @relation(fields: [scheduleId], references: [id])
@@ -93,6 +104,11 @@ model Booking {
     updatedAt           DateTime             @updatedAt
     paymentReminder     PaymentReminder?
     bookingConfirmation BookingConfirmation?
+
+    discountApplied Float?
+    finalPrice      Float?
+    Voucher         Voucher? @relation(fields: [voucherId], references: [id])
+    voucherId       String?
 }
 
 model PaymentReminder {
