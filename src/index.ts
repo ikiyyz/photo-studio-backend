@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import aboutRoute from "./aboutSection/route";
 import registerRoute from "./register/route";
 import loginRoute from "./login/route";
 import forgotPasswordRoute from "./forgotPassword/route";
@@ -21,6 +22,7 @@ const PORT = process.env.PORT as string;
 app.use(express.json());
 app.use(cors());
 
+app.use("/", aboutRoute);
 app.use("/", registerRoute);
 app.use("/", loginRoute);
 app.use("/", forgotPasswordRoute);

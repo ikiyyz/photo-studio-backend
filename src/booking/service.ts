@@ -48,7 +48,7 @@ const createInvoice = async (data: {
         },
         customer_notification_preference: {
           invoice_paid: [],
-          invoice_expired: [],
+          invoice_expired: ["email"],
         },
         items: [
           {
@@ -110,7 +110,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 25;
+    const closingHour = 19;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
