@@ -91,17 +91,25 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       };
     }
 
-    const now = new Date();
+    function formatCurrency(amount: number): string {
+      return amount.toLocaleString("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+      });
+    }
 
-    const formattedDate: string = now.toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-    const formattedTime: string = now.toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    //const now = new Date();
+
+    // const formattedDate: string = now.toLocaleDateString("id-ID", {
+    //   day: "2-digit",
+    //   month: "long",
+    //   year: "numeric",
+    // });
+    // const formattedTime: string = now.toLocaleTimeString("id-ID", {
+    //   hour: "2-digit",
+    //   minute: "2-digit",
+    // });
 
     const { schedule, user } = booking;
     const { studio } = schedule;
@@ -133,68 +141,188 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       to: email,
       subject: "Konfirmasi Booking Photo Studio",
       html: `
-        <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); font-family: Arial, sans-serif;">
-          <h1 style="font-size: 28px; font-weight: bold; color: #1f2937; text-align: center; margin-top: 0;">Photo Studio</h1>
-          <main style="padding: 20px;">
-            <h2 style="color: #1f2937; font-size: 20px; font-weight: 700; margin-bottom: 16px;">Terima Kasih atas Pembayaran Anda</h2>
-            <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-              Hai, ${
-                user.name
-              }! Kami telah menerima pembayaran Anda untuk pesanan ini. Foto Studio telah diberitahu dan pesanan Anda akan diproses segera.
-            </p>
-            <h3 style="color: #1f2937; font-size: 18px; font-weight: 700; margin-bottom: 16px;">Detail Pesanan</h3>
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-              <tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 8px; color: #4b5563;">
-                  <ul style="list-style-type: none; padding: 0; margin: 0;">
-                    <li><strong>Tanggal dan jam:</strong> ${formattedDate} ${formattedTime}</li>
-                    <li><strong>Studio:</strong> ${
-                      studio.name || "Unknown Studio"
-                    }</li>
-                    <li><strong>Kategori Studio:</strong> ${
-                      studio.category.name
-                    }</li>
-                  </ul>
+          <table class="m_8335230698922346726es-content" cellspacing="0" cellpadding="0" align="center" role="modules-container" style="border-collapse:collapse;border-spacing:0px;table-layout:fixed!important;width:100%">
+            <tbody>
+              <tr style="border-collapse:collapse">
+                <td style="padding:0;Margin:0;background-color:transparent" bgcolor="transparent" align="center">
+                  <table class="m_8335230698922346726es-content-body" style="border-collapse:collapse;border-spacing:0px;background-color:#ffffff;border:1px solid #ebebeb;width:600px" cellspacing="0" cellpadding="0" bgcolor="#ffffff" align="center">
+                    <tbody>
+                      <tr style="border-collapse:collapse">
+                        <td align="left" style="padding:0;Margin:0">
+                          <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px">
+                            <tbody>
+                              <tr style="border-collapse:collapse">
+                                <td valign="top" align="center" style="padding:0;Margin:0;width:600px">
+                                  <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); font-family: Arial, sans-serif;">
+                                        <h1 style="font-size: 28px; font-weight: bold; color: #1f2937; text-align: center; margin-top: 0;">Photo Studio</h1>
+                                        <main style="padding: 20px;">
+                                          <tr style="border-collapse:collapse">
+                                            <td class="m_8335230698922346726es-m-p0l" bgcolor="#ffffff" align="center" style="Margin:0;padding-bottom:5px;padding-right:5px;padding-left:20px;padding-top:25px">
+                                              <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif,'Open Sans';line-height:36px;color:#333333;font-size:24px">Terima kasih atas pembayaran Anda</p>
+                                            </td>
+                                          </tr>
+                                          <tr style="border-collapse:collapse">
+                                            <td class="m_8335230698922346726es-m-p0l" bgcolor="#ffffff" align="center" style="Margin:0;padding-top:5px;padding-bottom:5px;padding-right:5px;padding-left:20px">
+                                              <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#333333;font-size:14px">Hai, ${
+                                                user.name
+                                              }! kami telah menerima pembayaran Anda untuk pesanan ini.</p>
+                                              <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#333333;font-size:14px">Foto Studio telah mengetahui dan pesanan Anda akan segera diproses.</p>
+                                              <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#3d3d3d;font-size:14px;font-weight:400"><br></p>
+                                            </td>
+                                          </tr>
+                                    </tbody>
+                                  </table><br><br>
+                                  <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <tr style="border-collapse:collapse">
+                                        <td class="m_8335230698922346726es-m-p0" align="left" style="padding:0;Margin:0;padding-bottom:10px;padding-left:20px">
+                                          <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:24px;color:#333333;font-size:16px">Informasi Pelanggan</p>
+                                        </td>
+                                      </tr>
+                                      <tr style="border-collapse:collapse">
+                                        <td class="m_8335230698922346726es-m-p0" align="left" style="padding:0;Margin:0;padding-bottom:10px;padding-left:20px;padding-right:20px">
+                                          <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px;background-color:#fcfcfc;border:1px solid #f2f2f2" role="presentation">
+                                            <tbody>
+                                              <tr style="border-collapse:collapse">
+                                                <td align="left" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:15px;padding-right:15px">
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#333333;font-size:14px">Dibayar oleh</p>
+                                                </td>
+                                              </tr>
+                                              <tr border="0" style="border-collapse:collapse">
+                                                <td align="left" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:15px;padding-right:15px">
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px;padding-top:5px;padding-bottom:5px">Nama: ${
+                                                    booking.name
+                                                  } </p>
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px;padding-top:5px;padding-bottom:5px">Nomor Handphone: ${
+                                                    booking.phoneNumber
+                                                  }</p>
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px;padding-top:5px;padding-bottom:5px"></p>
+                                                </td>
+                                              </tr>
+                                              <tr style="border-collapse:collapse">
+                                                <td align="left" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:15px;padding-right:15px">
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#333333;font-size:14px">Informasi Pembayaran</p>
+                                                </td>
+                                              </tr>
+                                              <tr border="0" style="border-collapse:collapse">
+                                                <td align="left" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:15px;padding-right:15px">
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px;padding-top:5px;padding-bottom:5px">${paymentChannel}</p>
+                                                </td>
+                                              </tr>
+                                            </tbody>
+                                          </table>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                  <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <tr style="border-collapse:collapse">
+                                        <td class="m_8335230698922346726es-m-p0" align="left" style="padding:0;Margin:0;padding-bottom:10px;padding-left:20px">
+                                          <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:24px;color:#3d3d3d;font-size:16px">Ringkasan Pesanan</p>
+                                        </td>
+                                      </tr>
+                                      <tr style="border-collapse:collapse">
+                                        <td class="m_8335230698922346726es-m-p0" align="left" style="padding:0;Margin:0;padding-bottom:10px;padding-left:20px">
+                                          <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#777777;font-size:14px">ID Referensi #${
+                                            booking.id
+                                          }</p>
+                                        </td>
+                                      </tr>
+                                      <tr style="border-collapse:collapse">
+                                        <td bgcolor="#ffffff" align="left" style="Margin:0;padding-top:5px;padding-bottom:5px;padding-left:20px;padding-right:20px">
+                                          <table style="border-collapse:collapse;border-spacing:0px;width:100%" cellspacing="5" cellpadding="10" border="0" role="presentation">
+                                            <tbody>
+                                              <tr style="border-collapse:collapse;border-bottom:1px solid #ddd">
+                                                <td style="padding:0;Margin:0;padding-top:15px;padding-bottom:15px;vertical-align:top">
+                                                  <div style="padding-bottom:5px;color:#3d3d3d;font-size:14px;line-height:16px">
+                                                    Pembayaran untuk pemesanan - ${
+                                                      schedule.studio.name
+                                                    } (${
+        schedule.studio.category.name
+      }) * 1
+                                                  </div>
+                                                  <div style="font-weight:400;font-size:12px;line-height:18px">
+                                                    ${
+                                                      formatCurrency(
+                                                        finalPrice
+                                                      ) || "Unknown Price"
+                                                    }
+                                                  </div>
+                                                </td>
+                                                <td width="28%" style="padding:0;Margin:0;padding-top:15px;padding-bottom:15px;vertical-align:top;font-weight:400;font-size:14px;line-height:19px" align="right"> ${
+                                                  formatCurrency(finalPrice) ||
+                                                  "Unknown Price"
+                                                } </td>
+                                              </tr>
+                                            </tbody>
+                                          </table>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                  <table width="100%" cellspacing="0" cellpadding="0" align="center" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <tr style="border-collapse:collapse">
+                                        <td align="center" width="35%" style="padding:0;Margin:0"></td>
+                                        <td align="center" style="Margin:0;padding-top:5px;padding-bottom:5px;padding-left:20px;padding-right:20px">
+                                          <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                            <tbody>
+                                              <tr style="border-collapse:collapse">
+                                                <td align="left" style="padding:0;Margin:0;padding-top:5px;padding-bottom:5px;font-weight:400;font-size:14px;line-height:21px">Total</td>
+                                                <td style="padding:0;Margin:0;padding-top:5px;padding-bottom:5px;text-align:right;font-weight:700;font-size:20px;line-height:30px"> ${
+                                                  formatCurrency(finalPrice) ||
+                                                  "Unknown Price"
+                                                } </td>
+                                              </tr>
+                                            </tbody>
+                                          </table>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                  <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <tr border="0" style="border-collapse:collapse">
+                                        <td class="m_8335230698922346726es-m-p0" align="left" style="padding:0;Margin:0;padding-bottom:10px;padding-left:20px;padding-right:20px">
+                                          <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px;padding:15px;background-color:#fcfcfc;border:1px solid #f2f2f2">-</p>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                  <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px">
+                                    <tbody>
+                                      <tr style="border-collapse:collapse">
+                                        <td align="left" style="Margin:0;padding-left:20px;padding-right:20px;padding-top:30px;padding-bottom:30px">
+                                          <hr style="Margin:0;height:1px;border-width:0;color:gray;background-color:#ebebeb">
+                                        </td>
+                                      </tr>
+                                      <tr style="border-collapse:collapse">
+                                        <td align="center" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:20px;padding-right:20px">
+                                          <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#333333;font-size:13px">Terima kasih atas pembayaran Anda! Pastikan senyum terbaik Anda siap untuk tanggal booking yang telah Anda pilih. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.</p>
+                                          <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
+                                            <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                                              &copy; ${new Date().getFullYear()} Photo Studio. All rights reserved.
+                                            </p>
+                                          </footer>
+                                        </td>
+                                      </tr>
+                                    </tbody>
+                                  </table>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </td>
               </tr>
-            </table>
-            <h3 style="color: #1f2937; font-size: 18px; font-weight: 700; margin-bottom: 16px;">Informasi Pembayaran</h3>
-            <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-              ${paymentChannel}
-            </p>
-            <h3 style="color: #1f2937; font-size: 18px; font-weight: 700; margin-bottom: 16px;">Ringkasan Pesanan</h3>
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-              <tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 8px; color: #4b5563;"><strong>ID Referensi:</strong> #${
-                  booking.id
-                }</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 8px; color: #4b5563;"><strong>Pembayaran untuk Booking:</strong> ${
-                  booking.id
-                } * 1</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 8px; color: #4b5563;"><strong>Subtotal:</strong> IDR ${
-                  finalPrice || "Unknown Price"
-                }</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #e5e7eb;">
-                <td style="padding: 8px; color: #4b5563;"><strong>Total:</strong> IDR ${
-                  finalPrice || "Unknown Price"
-                }</td>
-              </tr>
-            </table>
-            <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-              Pastikan untuk mempersiapkan diri dan membawa senyum terbaik Anda. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.
-            </p>
-          </main>
-          <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
-            <p style="color: #9ca3af; font-size: 14px; margin: 0;">
-              &copy; ${new Date().getFullYear()} Foto Studio. All rights reserved.
-            </p>
-          </footer>
-        </div>
+            </tbody>
+          </table>
       `,
     };
 

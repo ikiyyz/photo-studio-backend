@@ -1,6 +1,7 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
+import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { sendFailureNotificationEmail } from "../notification/failPayment";
@@ -134,7 +135,7 @@ export async function createBooking(
 
       if (voucher && voucher.expirationDate > new Date()) {
         discountApplied = (amount * voucher.discount) / 100;
-        finalPrice = amount - discountApplied; // Hitung harga setelah diskon
+        finalPrice = amount - discountApplied;
       } else {
         throw new Error("Voucher tidak valid atau sudah kadaluarsa");
       }
@@ -152,8 +153,8 @@ export async function createBooking(
         theme: data.theme,
         paymentStatus: PaymentStatus.pending,
         voucherId: data.voucherId,
-        discountApplied: discountApplied, // diskon yang diterapkan
-        finalPrice, // harga akhir
+        discountApplied: discountApplied,
+        finalPrice,
       },
     });
 
@@ -228,10 +229,9 @@ function isValidPhoneNumber(phoneNumber: string): boolean {
     }
   }
 
-  // nomor telepon valid (antara 9 dan 13 digit)
   const { nationalNumber } = parsedPhoneNumber;
 
-  return nationalNumber.length >= 9 && nationalNumber.length <= 13;
+  return nationalNumber.length >= 9 && nationalNumber.length <= 15;
 }
 
 export async function getBookingById(bookingId: string) {
@@ -296,7 +296,6 @@ export async function updateBookingPayment(payload: any) {
         booking.schedule.studio.category.slug
       );
     } else if (paymentStatus === PaymentStatus.failed) {
-      // status pembayaran gagal
       if (booking.schedule) {
         await prisma.schedule.update({
           where: { id: booking.schedule.id },
@@ -333,7 +332,7 @@ async function scheduleDeletion(
   let deleteAfterMinutes: number;
   switch (studioCategorySlug) {
     case "small-studio":
-      deleteAfterMinutes = 15;
+      deleteAfterMinutes = 1;
       break;
     case "medium-studio":
       deleteAfterMinutes = 25;
@@ -355,24 +354,24 @@ async function scheduleDeletion(
     try {
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
+        include: { user: true },
       });
 
       if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
         return;
       }
 
-      await prisma.bookingConfirmation.deleteMany({
-        where: { bookingId },
+      await sendReviewRequestEmail(booking.email, bookingId, {
+        name: booking.user.name,
       });
 
-      await prisma.paymentReminder.deleteMany({
-        where: { bookingId },
-      });
+      console.log("Permintaan review telah dikirim.");
 
-      await prisma.booking.delete({
+      await prisma.booking.update({
         where: { id: bookingId },
+        data: { isArchived: true },
       });
-      console.log(`Penghapusan booking ${bookingId} berhasil.`);
+      console.log("Booking telah diarsipkan.");
 
       if (booking.scheduleId) {
         await prisma.schedule.update({
@@ -381,7 +380,7 @@ async function scheduleDeletion(
         });
       }
     } catch (error) {
-      console.error("Error deleting booking:", error);
+      console.error("Error processing booking:", error);
     }
   }, delay);
 }

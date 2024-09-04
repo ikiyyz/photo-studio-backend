@@ -78,11 +78,13 @@ router.post("/studios", async (req: Request, res: Response) => {
   const {
     name,
     slug,
-    description,
+    capacity,
+    inclusions,
     images,
     categoryId,
     pricePerSession,
     openingHours,
+    duration,
     schedules,
   } = req.body;
 
@@ -90,11 +92,13 @@ router.post("/studios", async (req: Request, res: Response) => {
     const studio = await createStudio({
       name,
       slug,
-      description,
+      capacity,
+      inclusions,
       images,
       categoryId,
       pricePerSession,
       openingHours,
+      duration,
       schedules,
     });
     res.json(studio);
@@ -109,21 +113,25 @@ router.put("/studios/:id", async (req: Request, res: Response) => {
   const {
     name,
     slug,
-    description,
+    capacity,
+    inclusions,
     images,
     categoryId,
     pricePerSession,
     openingHours,
+    duration,
   } = req.body;
   try {
     const updatedStudio = await updateStudio(id, {
       name,
       slug,
-      description,
+      capacity,
+      inclusions,
       images,
       categoryId,
       pricePerSession,
       openingHours,
+      duration,
     });
     res.json(updatedStudio);
   } catch (error) {

@@ -12,6 +12,7 @@ import scheduleRoute from "./schedule/route";
 import bookingRoute from "./booking/route";
 import voucherRoute from "./voucher/route";
 import bookingConfirmationRoute from "./bookingConfirmation/route";
+import reviewRoute from "./review/route";
 import paymentReminderRoute from "./paymentReminder/route";
 
 dotenv.config();
@@ -33,6 +34,7 @@ app.use("/", scheduleRoute);
 app.use("/", bookingRoute);
 app.use("/", voucherRoute);
 app.use("/", bookingConfirmationRoute);
+app.use("/", reviewRoute);
 app.use("/", paymentReminderRoute);
 
 app.listen(PORT, () => {

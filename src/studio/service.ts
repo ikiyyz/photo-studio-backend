@@ -7,11 +7,13 @@ interface Schedule {
 interface CreateStudioData {
   name: string;
   slug: string;
-  description?: string;
+  capacity?: string;
+  inclusions?: string;
   images: string[];
   categoryId: string;
   pricePerSession: number;
   openingHours: string;
+  duration?: number;
   schedules: Schedule[];
 }
 
@@ -80,11 +82,13 @@ export async function createStudio(data: CreateStudioData) {
       data: {
         name: data.name,
         slug: data.slug,
-        description: data.description,
+        capacity: data.capacity,
+        inclusions: data.inclusions,
         images: data.images,
         categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
+        duration: data.duration,
         schedules: {
           createMany: { data: schedules },
         },
@@ -102,11 +106,13 @@ export async function updateStudio(
   data: {
     name?: string;
     slug?: string;
-    description?: string;
+    capacity?: string;
+    inclusions?: string;
     images?: string[];
     categoryId?: string;
     pricePerSession?: number;
     openingHours?: string;
+    duration?: number;
     schedules?: Schedule[];
   }
 ) {
@@ -116,11 +122,13 @@ export async function updateStudio(
       data: {
         name: data.name,
         slug: data.slug,
-        description: data.description,
+        capacity: data.capacity,
+        inclusions: data.inclusions,
         images: data.images,
         categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
         openingHours: data.openingHours,
+        duration: data.duration,
       },
       include: { schedules: true },
     });
