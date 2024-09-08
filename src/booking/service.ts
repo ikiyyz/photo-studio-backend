@@ -162,7 +162,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 23;
+    const closingHour = 19;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
@@ -288,6 +288,19 @@ export async function createBooking(
       }) x ${formatCurrency(schedule.studio.printCost!)} = ${formatCurrency(
         totalPrintCost
       )}`;
+    }
+
+    if (data.voucherId && discountApplied) {
+      const voucher = await prisma.voucher.findUnique({
+        where: { id: data.voucherId },
+      });
+
+      if (voucher) {
+        const discountAmount = (amount * voucher.discount) / 100;
+        description += `, diskon ${voucher.code}: ${
+          voucher.discount
+        }% = ${formatCurrency(discountAmount)}`;
+      }
     }
 
     const invoiceData = await createInvoice({
