@@ -12,6 +12,8 @@ interface CreateStudioData {
   images: string[];
   categoryId: string;
   pricePerSession: number;
+  extraPersonCharge?: number;
+  printCost?: number;
   openingHours: string;
   duration?: number;
   schedules: Schedule[];
@@ -87,6 +89,8 @@ export async function createStudio(data: CreateStudioData) {
         images: data.images,
         categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
+        extraPersonCharge: data.extraPersonCharge,
+        printCost: data.printCost,
         openingHours: data.openingHours,
         duration: data.duration,
         schedules: {
@@ -111,6 +115,8 @@ export async function updateStudio(
     images?: string[];
     categoryId?: string;
     pricePerSession?: number;
+    extraPersonCharge?: number;
+    printCost?: number;
     openingHours?: string;
     duration?: number;
     schedules?: Schedule[];
@@ -127,6 +133,8 @@ export async function updateStudio(
         images: data.images,
         categoryId: data.categoryId,
         pricePerSession: data.pricePerSession,
+        extraPersonCharge: data.extraPersonCharge,
+        printCost: data.printCost,
         openingHours: data.openingHours,
         duration: data.duration,
       },

@@ -12,10 +12,49 @@ dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const XENDIT_SECRET_KEY = process.env.XENDIT_SECRET_KEY as string;
+const CLIENT_ID = process.env.CLIENT_ID as string;
+const CLIENT_SECRET = process.env.CLIENT_SECRET as string;
+const REFRESH_TOKEN = process.env.REFRESH_TOKEN as string;
 
-if (!JWT_SECRET || !XENDIT_SECRET_KEY) {
+if (
+  !JWT_SECRET ||
+  !XENDIT_SECRET_KEY ||
+  !REFRESH_TOKEN ||
+  !CLIENT_ID ||
+  !CLIENT_SECRET
+) {
   throw new Error("Environment variables must be defined");
 }
+
+const checkRefreshTokenValidity = async (): Promise<boolean> => {
+  try {
+    const response = await axios.post(
+      "https://oauth2.googleapis.com/token",
+      new URLSearchParams({
+        client_id: process.env.CLIENT_ID as string,
+        client_secret: process.env.CLIENT_SECRET as string,
+        refresh_token: REFRESH_TOKEN,
+        grant_type: "refresh_token",
+      }),
+      {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+      }
+    );
+    return response.status === 200;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      console.error(
+        "Refresh token check failed:",
+        error.response?.data || error.message
+      );
+    } else {
+      console.error("Refresh token check failed:", error);
+    }
+    return false;
+  }
+};
 
 enum PaymentStatus {
   pending = "pending",
@@ -29,9 +68,11 @@ const createInvoice = async (data: {
   amount: number;
   success_redirect_url: string;
   failure_redirect_url: string;
-  customer_name: string;
-  customer_phoneNumber: string;
-  customer_email: string;
+  user: {
+    name: string;
+    //phoneNumber: string;
+    email: string;
+  };
 }) => {
   try {
     const response = await axios.post(
@@ -43,9 +84,9 @@ const createInvoice = async (data: {
         success_redirect_url: data.success_redirect_url,
         failure_redirect_url: data.failure_redirect_url,
         customer: {
-          given_names: data.customer_name,
-          email: data.customer_email,
-          mobile_number: data.customer_phoneNumber,
+          given_names: data.user.name,
+          email: data.user.email,
+          //mobile_number: data.user.phoneNumber,
         },
         customer_notification_preference: {
           invoice_paid: [],
@@ -88,18 +129,32 @@ export async function createBooking(
   token: string,
   data: {
     scheduleId: string;
-    name: string;
-    email: string;
-    phoneNumber: string;
     numberOfPeople: number;
     date: string;
     theme: string;
     voucherId?: string;
+    extraPeople?: number;
+    printPhoto?: number;
   }
 ) {
   try {
+    const isValid = await checkRefreshTokenValidity();
+    if (!isValid) {
+      throw new Error(
+        "Refresh token telah kadaluarsa. Booking tidak dapat diproses."
+      );
+    }
+
     const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
     const { userId } = decoded;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new Error("User tidak ditemukan");
+    }
 
     const schedule = await prisma.schedule.findUnique({
       where: { id: data.scheduleId },
@@ -111,7 +166,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 19;
+    const closingHour = 23;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
@@ -120,8 +175,31 @@ export async function createBooking(
       throw new Error("Waktu booking tidak sesuai dengan jam buka studio");
     }
 
-    if (!isValidPhoneNumber(data.phoneNumber)) {
-      throw new Error("Nomor telepon tidak valid");
+    const studioCategory = schedule.studio.category.name.toLowerCase();
+    let minPeople: number;
+    let maxPeople: number;
+
+    switch (studioCategory) {
+      case "small studio":
+        minPeople = 1;
+        maxPeople = 3;
+        break;
+      case "medium studio":
+        minPeople = 6;
+        maxPeople = 8;
+        break;
+      case "large studio":
+        minPeople = 10;
+        maxPeople = 15;
+        break;
+      default:
+        throw new Error("Kategori studio tidak valid");
+    }
+
+    if (data.numberOfPeople < minPeople || data.numberOfPeople > maxPeople) {
+      throw new Error(
+        `Jumlah orang harus antara ${minPeople} dan ${maxPeople} untuk kategori ${schedule.studio.category.name}`
+      );
     }
 
     let amount = schedule.studio.pricePerSession;
@@ -141,17 +219,24 @@ export async function createBooking(
       }
     }
 
+    if (data.extraPeople && schedule.studio.extraPersonCharge) {
+      finalPrice += data.extraPeople * (schedule.studio.extraPersonCharge || 0);
+    }
+
+    if (data.printPhoto && schedule.studio.printCost) {
+      finalPrice += data.printPhoto * (schedule.studio.printCost || 0);
+    }
+
     const booking = await prisma.booking.create({
       data: {
         scheduleId: data.scheduleId,
         userId: userId,
-        name: data.name,
-        email: data.email,
-        phoneNumber: data.phoneNumber,
         numberOfPeople: data.numberOfPeople,
         date: new Date(data.date),
         theme: data.theme,
         paymentStatus: PaymentStatus.pending,
+        extraPeople: data.extraPeople,
+        printPhoto: data.printPhoto,
         voucherId: data.voucherId,
         discountApplied: discountApplied,
         finalPrice,
@@ -180,15 +265,46 @@ export async function createBooking(
       }, timeToBookingStart);
     }
 
+    function formatCurrency(amount: number): string {
+      return amount.toLocaleString("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        minimumFractionDigits: 0,
+      });
+    }
+
+    let description = `Pembayaran untuk pemesanan - ${schedule.studio.name} (${schedule.studio.category.name})`;
+
+    if (data.extraPeople) {
+      const totalExtraPersonCharge =
+        data.extraPeople * schedule.studio.extraPersonCharge!;
+      description += `, dengan tambahan orang: ${
+        data.extraPeople
+      } orang x ${formatCurrency(
+        schedule.studio.extraPersonCharge!
+      )} = ${formatCurrency(totalExtraPersonCharge)}`;
+    }
+
+    if (data.printPhoto) {
+      const totalPrintCost = data.printPhoto * schedule.studio.printCost!;
+      description += `, serta tambahan cetak foto: ${data.printPhoto} paket (${
+        schedule.studio.inclusions
+      }) x ${formatCurrency(schedule.studio.printCost!)} = ${formatCurrency(
+        totalPrintCost
+      )}`;
+    }
+
     const invoiceData = await createInvoice({
       external_id: booking.id,
-      description: `Payment for booking - ${schedule.studio.name} (${schedule.studio.category.name})`,
+      description,
       amount: finalPrice,
       success_redirect_url: "http://localhost:5173/cart",
       failure_redirect_url: "http://localhost:5173/cart",
-      customer_name: booking.name,
-      customer_phoneNumber: booking.phoneNumber,
-      customer_email: booking.email,
+      user: {
+        name: user.name,
+        //phoneNumber: user.phoneNumber,
+        email: user.email,
+      },
     });
 
     await prisma.booking.update({
@@ -209,29 +325,6 @@ export async function createBooking(
       throw new Error("Unknown error creating booking");
     }
   }
-}
-
-function isValidPhoneNumber(phoneNumber: string): boolean {
-  const parsedPhoneNumber = parsePhoneNumberFromString(phoneNumber, "ID");
-
-  if (!parsedPhoneNumber || !parsedPhoneNumber.isValid()) {
-    return false;
-  }
-
-  const digitCount: { [digit: string]: number } = {};
-  for (let i = 0; i < phoneNumber.length; i++) {
-    const digit = phoneNumber[i];
-    if (digit >= "0" && digit <= "9") {
-      digitCount[digit] = (digitCount[digit] || 0) + 1;
-      if (digitCount[digit] >= 7) {
-        return false;
-      }
-    }
-  }
-
-  const { nationalNumber } = parsedPhoneNumber;
-
-  return nationalNumber.length >= 9 && nationalNumber.length <= 15;
 }
 
 export async function getBookingById(bookingId: string) {
@@ -279,12 +372,14 @@ export async function updateBookingPayment(payload: any) {
       },
     });
 
+    const userEmail = booking.user?.email;
+
     if (paymentStatus === PaymentStatus.completed) {
-      if (!booking.email) {
+      if (!userEmail) {
         throw new Error("Email tidak ditemukan untuk booking ini.");
       }
 
-      await sendBookingConfirmationEmail(booking.email, booking.id);
+      await sendBookingConfirmationEmail(userEmail, booking.id);
 
       if (!booking.schedule) {
         throw new Error("Jadwal tidak ditemukan.");
@@ -302,9 +397,9 @@ export async function updateBookingPayment(payload: any) {
           data: { available: true },
         });
 
-        if (booking.email) {
+        if (userEmail) {
           await sendFailureNotificationEmail(
-            booking.email,
+            userEmail,
             booking.id,
             booking.user
           );
@@ -361,23 +456,28 @@ async function scheduleDeletion(
         return;
       }
 
-      await sendReviewRequestEmail(booking.email, bookingId, {
-        name: booking.user.name,
-      });
+      const userEmail = booking.user?.email;
+      const userName = booking.user?.name;
 
-      console.log("Permintaan review telah dikirim.");
-
-      await prisma.booking.update({
-        where: { id: bookingId },
-        data: { isArchived: true },
-      });
-      console.log("Booking telah diarsipkan.");
-
-      if (booking.scheduleId) {
-        await prisma.schedule.update({
-          where: { id: booking.scheduleId },
-          data: { available: true },
+      if (userEmail) {
+        await sendReviewRequestEmail(userEmail, bookingId, {
+          name: userName || "Pengguna",
         });
+
+        console.log("Permintaan review telah dikirim.");
+
+        await prisma.booking.update({
+          where: { id: bookingId },
+          data: { isArchived: true },
+        });
+        console.log("Booking telah diarsipkan.");
+
+        if (booking.scheduleId) {
+          await prisma.schedule.update({
+            where: { id: booking.scheduleId },
+            data: { available: true },
+          });
+        }
       }
     } catch (error) {
       console.error("Error processing booking:", error);

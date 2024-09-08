@@ -16,24 +16,15 @@ if (!WEBHOOK_TOKEN) {
 router.post("/bookings", async (req: Request, res: Response) => {
   const {
     scheduleId,
-    name,
-    email,
-    phoneNumber,
     numberOfPeople,
     date,
     theme,
     voucherCode,
+    extraPeople,
+    printPhoto,
   } = req.body;
 
-  if (
-    !scheduleId ||
-    !name ||
-    !email ||
-    !phoneNumber ||
-    !numberOfPeople ||
-    !date ||
-    !theme
-  ) {
+  if (!scheduleId || !numberOfPeople || !date || !theme) {
     return res.status(400).json({ error: "Semua field harus diisi" });
   }
 
@@ -42,26 +33,12 @@ router.post("/bookings", async (req: Request, res: Response) => {
     return res.status(400).json({ error: "Jumlah orang harus lebih dari 0" });
   }
 
-  // Validasi pengguna
-  const user = await prisma.user.findUnique({
-    where: { email },
-  });
-
-  if (!user) {
-    return res.status(400).json({ error: "Email tidak valid" });
-  }
-
-  if (user.name !== name) {
-    return res.status(400).json({ error: "Nama tidak sesuai dengan email" });
-  }
-
   try {
     const token = req.headers.authorization?.split(" ")[1];
     if (!token) {
       return res.status(401).json({ error: "Token tidak ditemukan" });
     }
 
-    // voucher jika ada
     let voucherId: string | undefined;
     if (voucherCode) {
       const voucher = await prisma.voucher.findUnique({
@@ -81,13 +58,12 @@ router.post("/bookings", async (req: Request, res: Response) => {
 
     const { booking, invoiceUrl } = await createBooking(token, {
       scheduleId,
-      name,
-      email,
-      phoneNumber,
       numberOfPeople: numPeople,
       date,
       theme,
       voucherId,
+      extraPeople,
+      printPhoto,
     });
 
     res.status(201).json({

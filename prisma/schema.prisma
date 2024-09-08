@@ -14,75 +14,83 @@ enum PaymentStatus {
 }
 
 model AboutSection {
-    id          String   @id @default(uuid())
+    id          String @id @default(uuid())
     title       String
     description String
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model Profile {
-    id          String   @id @default(uuid())
-    userId      String   @unique
-    user        User     @relation(fields: [userId], references: [id])
-    username    String   @unique
-    email       String   @unique
+    id          String @id @default(uuid())
+    userId      String @unique
+    user        User   @relation(fields: [userId], references: [id])
+    username    String @unique
+    email       String @unique
     phoneNumber String
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model User {
-    id        String   @id @default(uuid())
-    name      String
-    email     String   @unique
-    password  String
-    profile   Profile?
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    id       String   @id @default(uuid())
+    name     String
+    email    String   @unique
+    password String
+    profile  Profile?
 
     bookings Booking[]
     Review   Review[]
     History  History[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model StudioCategory {
-    id        String   @id @default(uuid())
-    name      String
-    slug      String   @unique
-    createdAt DateTime @default(now())
-    updatedAt DateTime @default(now())
+    id   String @id @default(uuid())
+    name String
+    slug String @unique
 
     studios Studio[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @default(now())
 }
 
 model Studio {
-    id              String         @id @default(uuid())
-    name            String
-    slug            String         @unique
-    capacity        String?
-    inclusions      String?
-    categoryId      String
-    category        StudioCategory @relation(fields: [categoryId], references: [id])
-    pricePerSession Int
-    duration        Int?
-    openingHours    String
-    createdAt       DateTime       @default(now())
-    updatedAt       DateTime       @updatedAt
+    id                String         @id @default(uuid())
+    name              String
+    slug              String         @unique
+    capacity          String?
+    inclusions        String?
+    categoryId        String
+    category          StudioCategory @relation(fields: [categoryId], references: [id])
+    pricePerSession   Int
+    extraPersonCharge Int?
+    printCost         Int?
+    duration          Int?
+    openingHours      String
 
     images    String[]
     schedules Schedule[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model Schedule {
-    id        String   @id @default(uuid())
-    studio    Studio   @relation(fields: [studioId], references: [id])
+    id        String  @id @default(uuid())
+    studio    Studio  @relation(fields: [studioId], references: [id])
     studioId  String
     available Boolean
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
 
     bookings Booking[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model Voucher {
@@ -90,50 +98,51 @@ model Voucher {
     code           String   @unique
     discount       Float
     expirationDate DateTime
-    createdAt      DateTime @default(now())
-    updatedAt      DateTime @updatedAt
 
     bookings Booking[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model Booking {
-    id                  String               @id @default(uuid())
-    schedule            Schedule             @relation(fields: [scheduleId], references: [id])
-    scheduleId          String
-    user                User                 @relation(fields: [userId], references: [id])
-    userId              String
-    name                String
-    email               String
-    phoneNumber         String
-    numberOfPeople      Int
-    date                DateTime
-    theme               String
-    paymentStatus       PaymentStatus
-    paymentProof        String?
-    externalId          String?              @unique
-    invoiceUrl          String?              @unique
-    createdAt           DateTime             @default(now())
-    updatedAt           DateTime             @updatedAt
-    paymentReminder     PaymentReminder?
-    bookingConfirmation BookingConfirmation?
-
+    id              String        @id @default(uuid())
+    schedule        Schedule      @relation(fields: [scheduleId], references: [id])
+    scheduleId      String
+    user            User          @relation(fields: [userId], references: [id])
+    userId          String
+    numberOfPeople  Int
+    date            DateTime
+    theme           String
+    paymentStatus   PaymentStatus
+    externalId      String?       @unique
+    invoiceUrl      String?       @unique
+    extraPeople     Int?
+    printPhoto      Int?
     discountApplied Float?
     finalPrice      Float?
-    Voucher         Voucher? @relation(fields: [voucherId], references: [id])
+    Voucher         Voucher?      @relation(fields: [voucherId], references: [id])
     voucherId       String?
-    isArchived      Boolean  @default(false)
+    isArchived      Boolean       @default(false)
 
     reviews Review[]
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    paymentReminder     PaymentReminder?
+    bookingConfirmation BookingConfirmation?
 }
 
 model Review {
-    id        String   @id @default(uuid())
-    user      User     @relation(fields: [userId], references: [id])
+    id        String  @id @default(uuid())
+    user      User    @relation(fields: [userId], references: [id])
     userId    String
-    booking   Booking  @relation(fields: [bookingId], references: [id])
+    booking   Booking @relation(fields: [bookingId], references: [id])
     bookingId String
     rating    Int
     comment   String?
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 
@@ -141,13 +150,14 @@ model Review {
 }
 
 model History {
-    id          String   @id @default(uuid())
+    id          String @id @default(uuid())
     userId      String
-    user        User     @relation(fields: [userId], references: [id])
+    user        User   @relation(fields: [userId], references: [id])
     action      String
     description String
-    createdAt   DateTime @default(now())
-    updatedAt   DateTime @updatedAt
+
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
 }
 
 model PaymentReminder {
@@ -155,6 +165,7 @@ model PaymentReminder {
     booking   Booking  @relation(fields: [bookingId], references: [id])
     bookingId String   @unique
     sentAt    DateTime
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 }
@@ -164,6 +175,7 @@ model BookingConfirmation {
     booking   Booking  @relation(fields: [bookingId], references: [id])
     bookingId String   @unique
     sentAt    DateTime
+
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
 }

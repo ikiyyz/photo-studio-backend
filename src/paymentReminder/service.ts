@@ -113,9 +113,26 @@ async function sendPaymentReminderEmail(bookingId: string) {
     const { schedule, user } = booking;
     const { studio } = schedule;
 
+    // Calculate the original price
     const originalPrice = studio.pricePerSession || 0;
+
+    // Calculate the discount
     const discount = booking.discountApplied || 0;
-    const finalPrice = discount ? originalPrice - discount : originalPrice;
+    const discountAppliedPrice = discount
+      ? originalPrice - discount
+      : originalPrice;
+
+    // Calculate extra people charge
+    const extraPeopleCharge =
+      (booking.extraPeople || 0) * (studio.extraPersonCharge || 0);
+
+    // Calculate print photo charge
+    const printPhotoCharge =
+      (booking.printPhoto || 0) * (studio.printCost || 0);
+
+    // Calculate final price
+    const finalPrice =
+      discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
     let paymentChannel = "Unknown";
     let invoiceUrl = "#";
@@ -303,10 +320,10 @@ async function sendPaymentReminderEmail(bookingId: string) {
                                                     <tr border="0" style="border-collapse:collapse">
                                                       <td align="left" style="Margin:0;padding-top:10px;padding-bottom:10px;padding-left:15px;padding-right:15px">
                                                         <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px">Nama: ${
-                                                          booking.name
+                                                          user.name
                                                         }</p>
-                                                        <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: ${
-                                                          booking.phoneNumber
+                                                        <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: $//{
+                                                          user.phoneNumber
                                                         }</p>
                                                         </p>
                                                       </td>
