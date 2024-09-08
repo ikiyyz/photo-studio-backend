@@ -5,24 +5,31 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import passport from "passport";
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET tidak didefinisikan dalam variabel lingkungan");
+const CLIENT_ID = process.env.CLIENT_ID as string;
+const CLIENT_SECRET = process.env.CLIENT_SECRET as string;
+
+if (!JWT_SECRET || !CLIENT_ID || !CLIENT_SECRET) {
+  throw new Error("Environment variables must be defined");
 }
 
-// Konfigurasi Google OAuth
-passport.use(new GoogleStrategy({
-  clientID: process.env.GOOGLE_CLIENT_ID as string,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-  callbackURL: "/auth/google/callback",
-},
-async (_accessToken, _refreshToken, profile, done) => {
-  try {
-    const user = await authenticateGoogleUser(profile);
-    done(null, user);
-  } catch (error) {
-    done(error);
-  }
-}));
+// Google OAuth
+passport.use(
+  new GoogleStrategy(
+    {
+      clientID: process.env.CLIENT_ID as string,
+      clientSecret: process.env.CLIENT_SECRET as string,
+      callbackURL: "/auth/google/callback",
+    },
+    async (_accessToken, _refreshToken, profile, done) => {
+      try {
+        const user = await authenticateGoogleUser(profile);
+        done(null, user);
+      } catch (error) {
+        done(error);
+      }
+    }
+  )
+);
 
 passport.serializeUser((user: any, done) => {
   done(null, user.id);
@@ -49,27 +56,31 @@ function isValidEmailFormat(email: string): boolean {
   return validDomains.includes(domain);
 }
 
-export async function authenticateUser(email: string, password: string = "", isGoogleLogin: boolean = false) {
+export async function authenticateUser(
+  email: string,
+  password: string = "",
+  isGoogleLogin: boolean = false
+) {
   try {
     let user;
 
     if (isGoogleLogin) {
-      // Login menggunakan Google
+      // Login Google
       user = await prisma.user.findUnique({ where: { email } });
       if (!user) {
-        // Jika user tidak ditemukan, buat user baru dan arahkan ke pendaftaran
         return {
-          status: 302, // Redirect status
+          status: 302,
           message: "User tidak ditemukan, arahkan ke pendaftaran.",
-          redirectUrl: "/register"
+          redirectUrl: "/register",
         };
       }
     } else {
-      // Login dengan email dan password
+      // Login email dan password
       if (!isValidEmailFormat(email)) {
         return {
           status: 400,
-          message: "Format email tidak valid. Periksa kembali alamat email Anda.",
+          message:
+            "Format email tidak valid. Periksa kembali alamat email Anda.",
         };
       }
 
@@ -108,7 +119,6 @@ export async function authenticateUser(email: string, password: string = "", isG
 
 export async function authenticateGoogleUser(profile: any) {
   try {
-    // Temukan atau buat user berdasarkan email dari Google
     const user = await prisma.user.upsert({
       where: { email: profile.emails[0].value },
       update: {
@@ -119,8 +129,8 @@ export async function authenticateGoogleUser(profile: any) {
         email: profile.emails[0].value,
         googleId: profile.id,
         name: profile.displayName,
-        password: "", // Tidak digunakan
-        phoneNumber:"",
+        password: "",
+        phoneNumber: "",
       },
     });
     return user;
