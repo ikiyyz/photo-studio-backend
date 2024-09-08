@@ -3,12 +3,8 @@ import jwt from "jsonwebtoken";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { sendFailureNotificationEmail } from "../notification/failPayment";
 import axios from "axios";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const XENDIT_SECRET_KEY = process.env.XENDIT_SECRET_KEY as string;
@@ -70,7 +66,7 @@ const createInvoice = async (data: {
   failure_redirect_url: string;
   user: {
     name: string;
-    //phoneNumber: string;
+    phoneNumber: string;
     email: string;
   };
 }) => {
@@ -86,7 +82,7 @@ const createInvoice = async (data: {
         customer: {
           given_names: data.user.name,
           email: data.user.email,
-          //mobile_number: data.user.phoneNumber,
+          mobile_number: data.user.phoneNumber,
         },
         customer_notification_preference: {
           invoice_paid: [],
@@ -302,7 +298,7 @@ export async function createBooking(
       failure_redirect_url: "http://localhost:5173/cart",
       user: {
         name: user.name,
-        //phoneNumber: user.phoneNumber,
+        phoneNumber: user.phoneNumber,
         email: user.email,
       },
     });

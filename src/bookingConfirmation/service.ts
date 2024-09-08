@@ -195,7 +195,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
                                                   <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px;padding-top:5px;padding-bottom:5px">Nama: ${
                                                     user.name
                                                   } </p>
-                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px;padding-top:5px;padding-bottom:5px">Nomor Handphone: $//{
+                                                  <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px;padding-top:5px;padding-bottom:5px">Nomor Handphone: ${
                                                     user.phoneNumber
                                                   }</p>
                                                   <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px;padding-top:5px;padding-bottom:5px"></p>

@@ -113,24 +113,19 @@ async function sendPaymentReminderEmail(bookingId: string) {
     const { schedule, user } = booking;
     const { studio } = schedule;
 
-    // Calculate the original price
     const originalPrice = studio.pricePerSession || 0;
 
-    // Calculate the discount
     const discount = booking.discountApplied || 0;
     const discountAppliedPrice = discount
       ? originalPrice - discount
       : originalPrice;
 
-    // Calculate extra people charge
     const extraPeopleCharge =
       (booking.extraPeople || 0) * (studio.extraPersonCharge || 0);
 
-    // Calculate print photo charge
     const printPhotoCharge =
       (booking.printPhoto || 0) * (studio.printCost || 0);
 
-    // Calculate final price
     const finalPrice =
       discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
@@ -322,7 +317,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                                                         <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px">Nama: ${
                                                           user.name
                                                         }</p>
-                                                        <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: $//{
+                                                        <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: ${
                                                           user.phoneNumber
                                                         }</p>
                                                         </p>
