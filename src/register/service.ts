@@ -136,15 +136,16 @@ function validatePassword(password: string): {
 export async function registerUser(
   name: string,
   email: string,
+  phoneNumber: string,
   password: string,
   confirmPassword: string
 ) {
   try {
-    if (!name || !email || !password || !confirmPassword) {
+    if (!name || !email || !phoneNumber ||  !password || !confirmPassword) {
       return {
         status: 400,
         message:
-          "Nama, email, password, dan konfirmasi password diperlukan. Silakan isi semua kolom yang diperlukan.",
+          "Nama, email, phoneNumber, password, dan konfirmasi password diperlukan. Silakan isi semua kolom yang diperlukan.",
       };
     }
 
@@ -186,6 +187,7 @@ export async function registerUser(
       data: {
         name,
         email,
+        phoneNumber,
         password: hashedPassword,
         profile: {
           create: {

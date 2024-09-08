@@ -4,10 +4,10 @@ import { registerUser } from "./service";
 const router = express.Router();
 
 router.post("/register", async (req: Request, res: Response) => {
-  const { name, email, password, confirmPassword } = req.body;
+  const { name, email, phoneNumber,  password, confirmPassword } = req.body;
 
   try {
-    const result = await registerUser(name, email, password, confirmPassword);
+    const result = await registerUser(name, email, phoneNumber,  password, confirmPassword);
     return res.status(result.status).json({
       message: result.message,
       user: result.user,

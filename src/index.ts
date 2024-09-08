@@ -14,15 +14,30 @@ import voucherRoute from "./voucher/route";
 import bookingConfirmationRoute from "./bookingConfirmation/route";
 import reviewRoute from "./review/route";
 import paymentReminderRoute from "./paymentReminder/route";
+import passport from "passport";
+import session from "express-session";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT as string;
 
+// Konfigurasi middleware
 app.use(express.json());
 app.use(cors());
 
+// Konfigurasi express-session
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'your-session-secret',
+  resave: false,
+  saveUninitialized: true,
+}));
+
+// Inisialisasi Passport dan konfigurasikan sesi
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Routes
 app.use("/", aboutRoute);
 app.use("/", registerRoute);
 app.use("/", loginRoute);
