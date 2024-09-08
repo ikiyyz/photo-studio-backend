@@ -24,26 +24,27 @@ model AboutSection {
 model Profile {
     id          String   @id @default(uuid())
     userId      String   @unique
-    user        User     @relation(fields: [userId], references: [id])
     username    String   @unique
     email       String   @unique
     phoneNumber String
     createdAt   DateTime @default(now())
     updatedAt   DateTime @updatedAt
+    user        User     @relation(fields: [userId], references: [id])
 }
 
 model User {
-    id        String   @id @default(uuid())
-    name      String
-    email     String   @unique
-    password  String
-    profile   Profile?
-    createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
-
-    bookings Booking[]
-    Review   Review[]
-    History  History[]
+    id          String    @id @default(uuid())
+    name        String
+    email       String    @unique
+    phoneNumber String
+    password    String
+    googleId    String?
+    profile     Profile?
+    createdAt   DateTime  @default(now())
+    updatedAt   DateTime  @updatedAt
+    bookings    Booking[]
+    Review      Review[]
+    History     History[]
 }
 
 model StudioCategory {
