@@ -436,7 +436,7 @@ async function scheduleDeletion(
   let deleteAfterMinutes: number;
   switch (studioCategorySlug) {
     case "small-studio":
-      deleteAfterMinutes = 1;
+      deleteAfterMinutes = 15;
       break;
     case "medium-studio":
       deleteAfterMinutes = 25;

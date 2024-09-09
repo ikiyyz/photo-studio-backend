@@ -113,72 +113,58 @@ export async function sendReviewRequestEmail(
       to: email,
       subject: "Ulasan untuk Booking Anda",
       html: `
-          <style>
-            @media only screen and (max-width: 600px) {
-              .container {
-                padding: 15px !important;
-              }
-
-              .container h1 {
-                font-size: 28px !important;
-              }
-
-              .container h2 {
-                font-size: 20px !important;
-              }
-
-              .container p,
-              .container a {
-                font-size: 14px !important;
-              }
-            }
-
-            @media only screen and (max-width: 480px) {
-              .container {
-                padding: 10px !important;
-              }
-
-              .container h1 {
-                font-size: 24px !important;
-              }
-
-              .container h2 {
-                font-size: 18px !important;
-              }
-
-              .container p,
-              .container a {
-                font-size: 12px !important;
-              }
-            }
-          </style>
-
-          <div class="container" style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-            <h1 style="font-size: 28px; font-weight: bold; color: #1f2937; text-align: center; margin: 0 0 20px 0;">Photo Studio</h1>
-            <main style="padding: 0;">
-              <h2 style="color: #1f2937; font-size: 24px; font-weight: 700; margin: 0 0 24px 0; padding-left: 16px;">
-                <!-- Menambahkan padding kiri -->
-                Terima Kasih atas Booking Anda!
-              </h2>
-              <p style="color: #777777; font-size: 14px; font-weight: 400; margin: 0 0 24px 0; padding-left: 16px;">
-                Hai, ${
-                  user.name
-                }! Kami berharap Anda puas dengan layanan kami. Kami ingin mendengar pendapat Anda tentang pengalaman Anda.
-              </p>
-              <p style="color: #777777; font-size: 14px; font-weight: 400; margin: 0 0 24px 0; padding-left: 15px;">
-                Silakan berikan ulasan mengenai pengalaman Anda dengan layanan kami:
-              </p>
-              <a href="${reviewPageUrl}" style="display: block; width: fit-content; margin: 0 auto 20px auto; padding: 12px 24px; text-align: center; color: #ffffff; background-color: #4375ff; border-radius: 4px; text-decoration: none; font-size: 14px; font-weight: 600;">Tulis Ulasan</a>
-              <p style="color: #777777; font-size: 14px; font-weight: 400; margin: 0 0 16px 0; padding-left: 16px;">
-                Terima kasih atas feedback Anda!
-              </p>
-            </main>
-            <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
-              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-                &copy; ${new Date().getFullYear()} Foto Studio. All rights reserved.
-              </p>
-            </footer>
-          </div>
+            <div style="border-collapse:collapse;border-spacing:0px;background-color:#f9fafb;padding:20px;border-radius:8px;box-shadow:0 4px 8px rgba(0, 0, 0, 0.1);max-width:600px;margin:0 auto;">
+              <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px;">
+                <tbody>
+                  <tr style="border-collapse:collapse">
+                    <td valign="top" align="center" style="padding:0;Margin:0;width:600px">
+                      <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px;">
+                        <tbody>
+                          <tr style="border-collapse:collapse">
+                            <td bgcolor="#ffffff" align="center" style="Margin:0;padding:25px 20px 5px;">
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:36px;color:#333333;font-size:24px;text-align:left;">
+                                Terima Kasih atas Booking Anda!
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse">
+                            <td bgcolor="#ffffff" align="center" style="Margin:0;padding:5px 20px;">
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Hai ${user.name},
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Kami berharap Anda puas dengan layanan kami dan ingin mendengar pendapat Anda tentang pengalaman Anda.
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Silakan berikan ulasan mengenai pengalaman Anda dengan layanan kami melalui tautan berikut:
+                              </p>
+                              <div style="text-align:center; margin:20px 0;">
+                                <a href="${reviewPageUrl}" style="display:inline-block;padding:10px 16px;font-family:Arial, sans-serif;color:#ffffff;background-color:#1d4ed8;border-radius:4px;text-decoration:none;font-size:13px;line-height:20px;">Tulis Ulasan</a>
+                              </div>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Terima kasih atas feedback Anda!
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:0;">
+                                Tim Foto Studio
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse">
+                            <td align="center" style="Margin:0;padding-top:20px;padding-bottom:20px;">
+                              <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                                  &copy; ${new Date().getFullYear()} Foto Studio. All rights reserved.
+                                </p>
+                              </footer>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
         `,
     };
 

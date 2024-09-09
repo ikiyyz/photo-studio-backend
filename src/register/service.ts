@@ -62,36 +62,66 @@ async function sendWelcomeEmail(email: string, name: string) {
     const mailOptions = {
       from: EMAIL_USER,
       to: email,
-      subject: "Selamat Datang di Foto Studio",
+      subject: "Selamat Datang di Photo Studio",
       html: `
-        <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-          <h1 style="color: #1f2937; font-size: 28px; font-weight: 700; margin-bottom: 20px; text-align: center;">
-            Terima Kasih Telah Mendaftar!
-          </h1>
-          <h1 style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Hai ${name},
-          </h1>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Selamat datang di sistem pemesanan foto studio kami!
-          </p>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Anda sekarang dapat mulai menggunakan sistem kami untuk memesan sesi foto. Silakan masuk ke akun Anda menggunakan tautan di bawah ini:
-          </p>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            <a href="${FRONTEND_URL}/login" style="color: #1d4ed8; text-decoration: none;">Masuk ke Akun Anda</a>
-          </p>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Jika Anda memiliki pertanyaan atau memerlukan bantuan, silakan hubungi kami di <a href="mailto:fotostudioapi@gmail.com" style="color: #1d4ed8; text-decoration: none;">fotostudioapi@gmail.com</a>.
-          </p>
-          <p style="color: #4b5563; font-size: 16px;">
-            Terima kasih!
-          </p>
-          <p style="color: #4b5563; font-size: 16px;">
-            Tim Foto Studio
-          </p>
-        </div>
+            <div style="border-collapse:collapse;border-spacing:0px;background-color:#f9fafb;padding:20px;border-radius:8px;box-shadow:0 4px 8px rgba(0, 0, 0, 0.1);max-width:600px;margin:0 auto;">
+              <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px;">
+                <tbody>
+                  <tr style="border-collapse:collapse">
+                    <td valign="top" align="center" style="padding:0;Margin:0;width:600px">
+                      <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px;">
+                        <tbody>
+                          <tr style="border-collapse:collapse">
+                            <td bgcolor="#ffffff" align="center" style="Margin:0;padding:25px 20px 5px;">
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:36px;color:#333333;font-size:24px;text-align:left;">
+                                Terima Kasih Telah Mendaftar!
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse">
+                            <td bgcolor="#ffffff" align="center" style="Margin:0;padding:5px 20px;">
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Hai ${name},
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Selamat datang di sistem pemesanan Photo Studio kami!
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Anda sekarang dapat mulai menggunakan sistem kami untuk memesan sesi foto. Silakan masuk ke akun Anda menggunakan tautan di bawah ini:
+                              </p>
+                              <div style="text-align:center; margin:20px 0;">
+                                <a href="${FRONTEND_URL}/login" style="display:inline-block;padding:10px 16px;font-family:Arial, sans-serif;color:#ffffff;background-color:#1d4ed8;border-radius:4px;text-decoration:none;font-size:13px;line-height:20px;">Masuk ke Akun Anda</a>
+                              </div>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Jika Anda memiliki pertanyaan atau memerlukan bantuan, silakan hubungi kami di <a href="mailto:help@fotostudio.co" style="color: #1d4ed8; text-decoration: none;">help@fotostudio.co</a>.
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:10px;">
+                                Terima kasih!
+                              </p>
+                              <p style="Margin:0;font-family:Arial, sans-serif;line-height:21px;color:#4b5563;font-size:14px;text-align:left;margin-bottom:0;">
+                                Tim Foto Studio
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse">
+                            <td align="center" style="Margin:0;padding-top:20px;padding-bottom:20px;">
+                              <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
+                                <p style="color: #9ca3af; font-size: 12px; margin: 0;">
+                                  &copy; ${new Date().getFullYear()} Photo Studio. All rights reserved.
+                                </p>
+                              </footer>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
       `,
     };
+
     await transporter.sendMail(mailOptions);
     return {
       status: 200,
@@ -141,7 +171,7 @@ export async function registerUser(
   confirmPassword: string
 ) {
   try {
-    if (!name || !email || !phoneNumber ||  !password || !confirmPassword) {
+    if (!name || !email || !phoneNumber || !password || !confirmPassword) {
       return {
         status: 400,
         message:
