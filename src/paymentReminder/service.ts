@@ -2,8 +2,8 @@ import { google } from "googleapis";
 import dotenv from "dotenv";
 import axios from "axios";
 import prisma from "../lib/db";
-const nodemailer = require("nodemailer");
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+const nodemailer = require("nodemailer");
 
 dotenv.config();
 

@@ -3,6 +3,7 @@ import { sendPaymentReminderEmail } from "../paymentReminder/service";
 import { google } from "googleapis";
 import dotenv from "dotenv";
 import axios from "axios";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 const nodemailer = require("nodemailer");
 
 dotenv.config();
@@ -97,6 +98,16 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
         currency: "IDR",
         minimumFractionDigits: 0,
       });
+    }
+
+    function formatPhoneNumber(phone: string): string {
+      const phoneNumber = parsePhoneNumberFromString(phone, "ID");
+
+      if (phoneNumber && phoneNumber.isValid()) {
+        return phoneNumber.formatInternational().replace(/\s+/g, "");
+      } else {
+        throw new Error("Invalid phone number");
+      }
     }
 
     //const now = new Date();
@@ -248,9 +259,9 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
                                       </p>
                                       <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">
                                         <font style="vertical-align: inherit;">
-                                          <font style="vertical-align: inherit;">Nomor Handphone: ${
+                                          <font style="vertical-align: inherit;">Nomor Handphone: ${formatPhoneNumber(
                                             user.phoneNumber
-                                          } </font>
+                                          )} </font>
                                         </font>
                                       </p>
                                     </td>
