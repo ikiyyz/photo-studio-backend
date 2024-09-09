@@ -99,13 +99,15 @@ async function sendPaymentReminderEmail(bookingId: string) {
     }
 
     const now = new Date();
+    const expirationDate = new Date(now);
+    expirationDate.setHours(now.getHours() + 24);
 
-    const formattedDate: string = now.toLocaleDateString("id-ID", {
+    const formattedDate: string = expirationDate.toLocaleDateString("id-ID", {
       day: "2-digit",
       month: "long",
       year: "numeric",
     });
-    const formattedTime: string = now.toLocaleTimeString("id-ID", {
+    const formattedTime: string = expirationDate.toLocaleTimeString("id-ID", {
       hour: "2-digit",
       minute: "2-digit",
     });
