@@ -25,7 +25,6 @@ const PORT = process.env.PORT as string;
 app.use(express.json());
 app.use(cors());
 
-// express-session
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "your-session-secret",
@@ -34,7 +33,6 @@ app.use(
   })
 );
 
-// Inisialisasi Passport dan konfigurasikan sesi
 app.use(passport.initialize());
 app.use(passport.session());
 
