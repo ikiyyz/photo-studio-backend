@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import axios from "axios";
 import prisma from "../lib/db";
 const nodemailer = require("nodemailer");
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 
 dotenv.config();
 
@@ -98,6 +99,16 @@ async function sendPaymentReminderEmail(bookingId: string) {
       });
     }
 
+    function formatPhoneNumber(phone: string): string {
+      const phoneNumber = parsePhoneNumberFromString(phone, "ID");
+
+      if (phoneNumber && phoneNumber.isValid()) {
+        return phoneNumber.formatInternational().replace(/\s+/g, "");
+      } else {
+        throw new Error("Invalid phone number");
+      }
+    }
+
     const now = new Date();
     const expirationDate = new Date(now);
     expirationDate.setHours(now.getHours() + 24);
@@ -164,8 +175,8 @@ async function sendPaymentReminderEmail(bookingId: string) {
       }
     }
 
-    let invoiceUrl = "#";
     let paymentChannel = "Unknown";
+    let invoiceUrl = "#";
 
     if (booking.externalId) {
       const invoiceData = await getInvoiceAndPaymentData(booking.externalId);
@@ -307,9 +318,9 @@ async function sendPaymentReminderEmail(bookingId: string) {
                                       <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#3d3d3d;font-size:12px">Nama: ${
                                         user.name
                                       }</p>
-                                      <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: ${
+                                      <p style="Margin:0;padding-top:5px;padding-bottom:5px;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#777777;font-size:12px">Nomor Handphone: ${formatPhoneNumber(
                                         user.phoneNumber
-                                      }</p>
+                                      )}</p>
                                       </p>
                                     </td>
                                   </tr>
