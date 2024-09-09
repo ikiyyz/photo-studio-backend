@@ -70,78 +70,63 @@ async function sendResetPasswordEmail(email: string) {
       to: email,
       subject: "Permintaan Reset Kata Sandi",
       html: `
-          <style>
-            @media only screen and (max-width: 600px) {
-              .container {
-                padding: 15px !important;
-              }
-
-              .container h1 {
-                font-size: 28px !important;
-              }
-
-              .container h2 {
-                font-size: 20px !important;
-              }
-
-              .container p,
-              .container a {
-                font-size: 14px !important;
-              }
-            }
-
-            @media only screen and (max-width: 480px) {
-              .container {
-                padding: 10px !important;
-              }
-
-              .container h1 {
-                font-size: 24px !important;
-              }
-
-              .container h2 {
-                font-size: 18px !important;
-              }
-
-              .container p,
-              .container a {
-                font-size: 12px !important;
-              }
-            }
-          </style>
-          <div class="container" style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #ffffff; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1); font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
-            <h1 style="font-size: 28px; font-weight: bold; color: #1f2937; text-align: center; margin-top: 0;">Photo Studio</h1>
-            <h2 style="color: #333333; font-size: 24px; font-weight: 600; margin-bottom: 16px; text-align: left;">Permintaan
-              pengaturan ulang kata sandi</h2>
-            <p style="color: #777777; font-size: 14px; font-weight: 400; margin-bottom: 16px;">
-              Hi, ${
-                user.name
-              }! Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda. Untuk mengatur ulang kata
-              sandi, silakan klik tombol di bawah ini.
-            </p>
-            <p style="text-align: center; margin-bottom: 20px;">
-              <a href="${resetLink}" style="display: inline-block; padding: 12px 24px; font-size: 14px; color: #ffffff; background-color: #4375ff; border-radius: 4px; text-decoration: none; font-weight: 600;">
-                Reset Kata Sandi
-              </a>
-            </p>
-            <p style="color: #777777; font-size: 14px; font-weight: 400; margin-bottom: 16px;">
-              Tautan ini hanya akan berlaku hingga: ${formattedExpirationDate}. Untuk meminta reset kata sandi baru, <a href="${FRONTEND_URL}/forgot-password" style="color: #3b82f6; text-decoration: none;">klik di sini</a>.
-            </p>
-            <p style="color: #777777; font-size: 14px; font-weight: 400; margin-bottom: 16px;">
-              Jika Anda tidak meminta reset kata sandi ini, harap segera hubungi help@fotostudio.co .
-            </p>
-            <p style="color: #777777; font-size: 14px; font-weight: 400; margin-bottom: 16px;">
-              Terima kasih!
-            </p>
-            <p style="color: #777777; font-size: 14px; font-weight: 400;">
-              Tim Photo Studio
-            </p>
-            <footer style="background-color: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; text-align: center;">
-              <p style="color: #9ca3af; font-size: 12px; margin: 0;">
-                &copy; ${new Date().getFullYear()} Photo Studio. All rights reserved.
-              </p>
-            </footer>
-          </div>
+            <div style="border-collapse:collapse;border-spacing:0px;background-color:#f9fafb;padding:20px;border-radius:8px;box-shadow:0 4px 8px rgba(0, 0, 0, 0.1);max-width:600px;margin:0 auto;font-family:Arial, sans-serif;">
+              <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px;">
+                <tbody>
+                  <tr style="border-collapse:collapse;">
+                    <td align="center" style="padding:0;margin:0;">
+                      <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px;">
+                        <tbody>
+                          <tr style="border-collapse:collapse;">
+                            <td bgcolor="#ffffff" align="center" style="padding:25px 20px 5px;margin:0;">
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse;">
+                            <td bgcolor="#ffffff" align="center" style="padding:5px 20px;">
+                              <h2 style="color:#333333;font-size:24px;font-weight:600;margin-bottom:16px;text-align:left;">
+                                Permintaan Reset Kata Sandi
+                              </h2>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Hai ${user.name},
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Kami menerima permintaan untuk mengatur ulang kata sandi akun Anda. Untuk mengatur ulang kata sandi, silakan klik tombol di bawah ini.
+                              </p>
+                              <p style="text-align:center;margin-bottom:20px;">
+                                <a href="${resetLink}" style="display:inline-block;padding:10px 16px;color:#ffffff;background-color:#1d4ed8;border-radius:4px;text-decoration:none;font-size:13px;line-height:20px;">
+                                  Reset Kata Sandi
+                                </a>
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Tautan ini hanya akan berlaku hingga: ${formattedExpirationDate}. Untuk meminta reset kata sandi baru, <a href="${FRONTEND_URL}/forgot-password" style="color:#3b82f6;text-decoration:none;">klik di sini</a>.
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Jika Anda tidak meminta reset kata sandi ini, harap segera hubungi kami di <a href="mailto:help@fotostudio.co" style="color:#1d4ed8;text-decoration:none;">help@fotostudio.co</a>.
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Terima kasih!
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;text-align:left;">
+                                Tim Foto Studio
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse;">
+                            <td align="center" style="padding-top:20px;padding-bottom:20px;">
+                              <footer style="background-color:#f9fafb;padding:20px;border-radius:0 0 8px 8px;text-align:center;">
+                                <p style="color:#9ca3af;font-size:12px;margin:0;">
+                                  &copy; ${new Date().getFullYear()} Foto Studio. All rights reserved.
+                                </p>
+                              </footer>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
        `,
     };
 
@@ -182,24 +167,52 @@ async function sendPasswordChangedEmail(email: string, name: string) {
       to: email,
       subject: "Reset Kata Sandi Berhasil",
       html: `
-        <div style="max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f9fafb; border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);">
-        <h1 style="color: #1f2937; font-size: 28px; font-weight: 700; margin-bottom: 20px; text-align: center;">Foto Studio</h1>
-          <h1 style="color: #1f2937; font-size: 28px; font-weight: 700; margin-bottom: 20px; text-align: center;">
-            Reset Kata Sandi Berhasil
-          </h1>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Kata sandi anda sudah direset, sesuai dengan permintaan.
-          </p>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Jika anda tidak meminta reset kata sandi, kami siap membantumu menjaga keamanan akun. Kunjungi halaman dukungan kami untuk info selengkapnya.
-          </p>
-          <p style="color: #4b5563; font-size: 16px; margin-bottom: 16px;">
-            Terima kasih!
-          </p>
-          <p style="color: #4b5563; font-size: 16px;">
-            Tim Foto Studio
-          </p>
-        </div>
+            <div style="border-collapse:collapse;border-spacing:0px;background-color:#f9fafb;padding:20px;border-radius:8px;box-shadow:0 4px 8px rgba(0, 0, 0, 0.1);max-width:600px;margin:0 auto;font-family:Arial, sans-serif;">
+              <table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border-spacing:0px;">
+                <tbody>
+                  <tr style="border-collapse:collapse;">
+                    <td align="center" style="padding:0;margin:0;">
+                      <table width="100%" cellspacing="0" cellpadding="0" role="presentation" style="border-collapse:collapse;border-spacing:0px;">
+                        <tbody>
+                          <tr style="border-collapse:collapse;">
+                            <td bgcolor="#ffffff" align="center" style="padding:25px 20px 5px;margin:0;">
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse;">
+                            <td bgcolor="#ffffff" align="left" style="padding:5px 20px;">
+                              <h2 style="color:#333333;font-size:24px;font-weight:600;margin-bottom:16px;text-align:left;">
+                                Reset Kata Sandi Berhasil
+                              </h2>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Kata sandi Anda sudah direset, sesuai dengan permintaan.
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Jika Anda tidak meminta reset kata sandi, kami siap membantumu menjaga keamanan akun. Kunjungi halaman dukungan kami untuk info selengkapnya.
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;margin-bottom:10px;text-align:left;">
+                                Terima kasih!
+                              </p>
+                              <p style="color:#4b5563;font-size:14px;line-height:21px;text-align:left;">
+                                Tim Foto Studio
+                              </p>
+                            </td>
+                          </tr>
+                          <tr style="border-collapse:collapse;">
+                            <td align="center" style="padding-top:20px;padding-bottom:20px;">
+                              <footer style="background-color:#f9fafb;padding:20px;border-radius:0 0 8px 8px;text-align:center;">
+                                <p style="color:#9ca3af;font-size:12px;margin:0;">
+                                  &copy; ${new Date().getFullYear()} Foto Studio. All rights reserved.
+                                </p>
+                              </footer>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
       `,
     };
 
