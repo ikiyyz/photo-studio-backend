@@ -380,7 +380,7 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
                           <tr style="border-collapse:collapse">
                             <td align="center" style="Margin:0;padding-top:10px;padding-bottom:20px;padding-left:20px;padding-right:20px">
                               <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#333333;font-size:13px">
-                                Terima kasih atas pembayaran Anda! Pastikan senyum terbaik Anda siap untuk tanggal booking yang telah Anda pilih. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.
+                                Terima kasih atas pembayaran Anda! Siapkan senyum terbaik untuk tanggal booking. Hubungi kami jika ada pertanyaan.
                               </p>
                             </td>
                           </tr>

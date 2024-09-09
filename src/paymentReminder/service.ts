@@ -329,7 +329,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                           <tr style="border-collapse:collapse">
                             <td align="center" style="Margin:0;padding-top:10px;padding-bottom:20px;padding-left:20px;padding-right:20px">
                               <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#333333;font-size:13px">
-                                Pastikan untuk menyelesaikan pembayaran sebelum tanggal booking untuk menghindari pembatalan. Jika Anda memiliki pertanyaan atau membutuhkan informasi lebih lanjut, jangan ragu untuk menghubungi kami.
+                                Selesaikan pembayaran sebelum tanggal booking untuk menghindari pembatalan. Hubungi kami jika ada pertanyaan.
                               </p>
                             </td>
                           </tr>
