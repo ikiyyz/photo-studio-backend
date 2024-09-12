@@ -1,5 +1,6 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
+import Bull from "bull";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";

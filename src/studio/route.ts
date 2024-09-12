@@ -163,6 +163,7 @@ router.get(
   "/studios/:studioId/availability",
   async (req: Request, res: Response) => {
     const { studioId } = req.params;
+    const { date, time } = req.query;
     try {
       const { available, message } = await isStudioAvailable(studioId);
       res.json({ available, message });

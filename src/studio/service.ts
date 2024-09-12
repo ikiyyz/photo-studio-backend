@@ -22,7 +22,10 @@ interface CreateStudioData {
 export async function getStudios() {
   try {
     return await prisma.studio.findMany({
-      include: { schedules: true },
+      include: {
+        schedules: true,
+        category: true,
+      },
     });
   } catch (error) {
     console.error("Error fetching studios:", error);
@@ -34,7 +37,10 @@ export async function getStudioById(id: string) {
   try {
     const studio = await prisma.studio.findUnique({
       where: { id },
-      include: { schedules: true },
+      include: {
+        schedules: true,
+        category: true,
+      },
     });
     if (!studio) throw new Error("Studio not found");
     return studio;
@@ -48,6 +54,9 @@ export async function getStudioBySlug(slug: string) {
   try {
     const studio = await prisma.studio.findUnique({
       where: { slug },
+      include: {
+        category: true,
+      },
     });
 
     if (!studio) {
@@ -60,7 +69,6 @@ export async function getStudioBySlug(slug: string) {
     throw new Error("Error fetching studio");
   }
 }
-
 export async function getSchedulesByStudioId(studioId: string) {
   try {
     const schedules = await prisma.schedule.findMany({
