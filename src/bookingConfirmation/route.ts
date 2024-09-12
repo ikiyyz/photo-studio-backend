@@ -1,6 +1,6 @@
+import prisma from "../lib/db";
 import express, { Request, Response } from "express";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
-import prisma from "../lib/db";
 
 const router = express.Router();
 

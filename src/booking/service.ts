@@ -1,10 +1,10 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
+import axios from "axios";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
-import { sendFailureNotificationEmail } from "../notification/failPayment";
-import axios from "axios";
+import { sendFailureNotificationEmail } from "../notification/paymentExpired";
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const XENDIT_SECRET_KEY = process.env.XENDIT_SECRET_KEY as string;
@@ -86,7 +86,6 @@ const createInvoice = async (data: {
         },
         customer_notification_preference: {
           invoice_paid: [],
-          invoice_expired: ["email"],
         },
         items: [
           {
@@ -353,6 +352,7 @@ export async function getBookingById(bookingId: string) {
 
 export async function updateBookingPayment(payload: any) {
   try {
+    console.log("Received payload:", payload);
     const { external_id, status } = payload;
 
     let paymentStatus: PaymentStatus;
@@ -406,7 +406,13 @@ export async function updateBookingPayment(payload: any) {
           data: { available: true },
         });
 
+        await prisma.booking.update({
+          where: { id: booking.id },
+          data: { isArchived: true },
+        });
+
         if (userEmail) {
+          console.log(`Sending failure notification email to: ${userEmail}`);
           await sendFailureNotificationEmail(
             userEmail,
             booking.id,
