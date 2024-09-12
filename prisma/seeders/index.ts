@@ -11,7 +11,7 @@ const main = async () => {
   } catch (error) {
     console.error("Error during seeding:", error);
   } finally {
-    await prisma.$disconnect(); // Disconnect Prisma setelah semua proses selesai
+    await prisma.$disconnect();
   }
 };
 
