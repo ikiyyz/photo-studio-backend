@@ -84,6 +84,13 @@ export async function getSchedulesByStudioId(studioId: string) {
 
 export async function createStudio(data: CreateStudioData) {
   try {
+    const category = await prisma.studioCategory.findUnique({
+      where: { id: data.categoryId },
+    });
+
+    if (!category) {
+      throw new Error("Category not found");
+    }
     const schedules = data.schedules.map((schedule) => ({
       available: schedule.available,
     }));
@@ -105,7 +112,10 @@ export async function createStudio(data: CreateStudioData) {
           createMany: { data: schedules },
         },
       },
-      include: { schedules: true },
+      include: {
+        schedules: true,
+        category: true,
+      },
     });
   } catch (error) {
     console.error("Error creating studio:", error);
@@ -146,7 +156,7 @@ export async function updateStudio(
         openingHours: data.openingHours,
         duration: data.duration,
       },
-      include: { schedules: true },
+      include: { schedules: true, category: true },
     });
   } catch (error) {
     console.error("Error updating studio:", error);
@@ -219,7 +229,7 @@ export async function getStudiosByCategory(slug: string) {
 
     return await prisma.studio.findMany({
       where: { categoryId: category.id },
-      include: { schedules: true },
+      include: { schedules: true, category: true },
     });
   } catch (error) {
     console.error("Error fetching studios by category:", error);
