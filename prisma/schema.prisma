@@ -24,7 +24,7 @@ model AboutSection {
 model Profile {
     id          String   @id @default(uuid())
     userId      String   @unique
-    username    String   @unique
+    name        String   @unique
     email       String   @unique
     phoneNumber String
     createdAt   DateTime @default(now())

@@ -4,6 +4,7 @@ import prisma from "../lib/db";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import passport from "passport";
 
+
 const JWT_SECRET = process.env.JWT_SECRET as string;
 if (!JWT_SECRET) {
   throw new Error("JWT_SECRET tidak didefinisikan dalam variabel lingkungan");
@@ -13,7 +14,7 @@ if (!JWT_SECRET) {
 passport.use(new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID as string,
   clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-  callbackURL: "/auth/google/callback",
+callbackURL: "/auth/google/callback",
 },
 async (_accessToken, _refreshToken, profile, done) => {
   try {
@@ -65,7 +66,6 @@ export async function authenticateUser(email: string, password: string = "", isG
         };
       }
     } else {
-      // Login dengan email dan password
       if (!isValidEmailFormat(email)) {
         return {
           status: 400,
@@ -119,7 +119,7 @@ export async function authenticateGoogleUser(profile: any) {
         email: profile.emails[0].value,
         googleId: profile.id,
         name: profile.displayName,
-        password: "", // Tidak digunakan
+        password: "", 
         phoneNumber:"",
       },
     });

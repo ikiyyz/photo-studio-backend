@@ -1,3 +1,4 @@
+// routes/auth.ts
 import express, { Request, Response } from "express";
 import passport from "passport";
 import jwt from "jsonwebtoken";
@@ -8,7 +9,6 @@ const router = express.Router();
 const FRONTEND_URL = process.env.FRONTEND_URL as string;
 const JWT_SECRET = process.env.JWT_SECRET as string;
 
-// Login route
 router.post("/login", async (req: Request, res: Response) => {
   const { email, password } = req.body;
   try {
@@ -23,20 +23,20 @@ router.post("/login", async (req: Request, res: Response) => {
   }
 });
 
-// Google OAuth routes
 router.get("/auth/google", passport.authenticate("google", {
   scope: ["profile", "email"]
 }));
 
 router.get("/auth/google/callback",
-  passport.authenticate("google", { failureRedirect: `${FRONTEND_URL}/login?error=authentication_failed` }),
+  passport.authenticate("google", { failureRedirect: `${FRONTEND_URL}/login?error=authentication_failed`, session: false }),
   (req: Request, res: Response) => {
     if (req.user) {
-      const token = jwt.sign({ userId: (req.user as any).id }, JWT_SECRET, { expiresIn: "30d" });
-      res.redirect(`${FRONTEND_URL}/auth/callback?token=${token}`);
-    } else {
-      res.redirect(`${FRONTEND_URL}/login?error=authentication_failed`);
+      const user = req.user as any;
+      const token = jwt.sign({ userId: user.id, userEmail: user.email }, JWT_SECRET, { expiresIn: "30d" });
+      // Kirim token ke frontend dan sertakan informasi profil
+      res.redirect(`${FRONTEND_URL}/login?token=${token}&name=${user.name}&email=${user.email}`);
     }
-  });
+  }
+);
 
 export default router;
