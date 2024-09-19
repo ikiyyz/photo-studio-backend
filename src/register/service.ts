@@ -169,14 +169,16 @@ export async function registerUser(
   phoneNumber: string,
   password: string,
   confirmPassword: string,
-  googleId?: string // parameter googleId bersifat opsional
+  googleId?: string
 ) {
   try {
-<<<<<<< HEAD
-    if (!name || !email || !phoneNumber || !password || !confirmPassword) {
-=======
-    if (!name || !email || !phoneNumber || (googleId ? true : !password) || (googleId ? true : !confirmPassword)) {
->>>>>>> origin/gyan
+    if (
+      !name ||
+      !email ||
+      !phoneNumber ||
+      (googleId ? true : !password) ||
+      (googleId ? true : !confirmPassword)
+    ) {
       return {
         status: 400,
         message:
@@ -198,12 +200,12 @@ export async function registerUser(
         data: {
           name,
           email,
-          password: "", 
+          password: "",
           phoneNumber: "",
           googleId,
           profile: {
             create: {
-              username: name.split(" ")[0],
+              name: name.split(" ")[0],
               email,
               phoneNumber,
             },
@@ -267,7 +269,7 @@ export async function registerUser(
           password: hashedPassword,
           profile: {
             create: {
-              username: name.split(" ")[0],
+              name: name.split(" ")[0],
               email,
               phoneNumber,
             },
@@ -298,10 +300,7 @@ export async function registerUser(
   }
 }
 
-export async function loginWithGoogle(
-  _googleId: string,
-  email: string
-) {
+export async function loginWithGoogle(_googleId: string, email: string) {
   try {
     const user = await prisma.user.findUnique({
       where: { email },
@@ -329,7 +328,6 @@ export async function loginWithGoogle(
     return { status: 500, message: "Kesalahan server internal" };
   }
 }
-<<<<<<< HEAD
 
 export function refreshToken(token: string): string {
   try {
@@ -361,5 +359,3 @@ export function isTokenExpiringSoon(
 
   return remainingTime < thresholdInSeconds;
 }
-=======
->>>>>>> origin/gyan
