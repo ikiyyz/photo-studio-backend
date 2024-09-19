@@ -1,7 +1,8 @@
+import { google } from "googleapis";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
+import prisma from "../lib/db";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import prisma from "../lib/db";
-import { google } from "googleapis";
 const nodemailer = require("nodemailer");
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
@@ -133,6 +134,29 @@ async function sendWelcomeEmail(email: string, name: string) {
   }
 }
 
+function isValidPhoneNumber(phoneNumber: string): boolean {
+  const parsedPhoneNumber = parsePhoneNumberFromString(phoneNumber, "ID");
+
+  if (!parsedPhoneNumber || !parsedPhoneNumber.isValid()) {
+    return false;
+  }
+
+  const digitCount: { [digit: string]: number } = {};
+  for (let i = 0; i < phoneNumber.length; i++) {
+    const digit = phoneNumber[i];
+    if (digit >= "0" && digit <= "9") {
+      digitCount[digit] = (digitCount[digit] || 0) + 1;
+      if (digitCount[digit] >= 7) {
+        return false;
+      }
+    }
+  }
+
+  const { nationalNumber } = parsedPhoneNumber;
+
+  return nationalNumber.length >= 9 && nationalNumber.length <= 15;
+}
+
 function validatePassword(password: string): {
   valid: boolean;
   message?: string;
@@ -230,8 +254,14 @@ export async function registerUser(
       if (!isValidEmailFormat(email)) {
         return {
           status: 400,
-          message:
-            "Format email tidak valid. Silakan gunakan alamat email dari domain yang diperbolehkan.",
+          message: "Format email tidak valid.",
+        };
+      }
+
+      if (!isValidPhoneNumber(phoneNumber)) {
+        return {
+          status: 400,
+          message: "Nomor telepon tidak valid.",
         };
       }
 
