@@ -1,6 +1,7 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
 import axios from "axios";
+import cron from "node-cron";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
@@ -120,6 +121,13 @@ const createInvoice = async (data: {
   }
 };
 
+function scheduleCronJob(date: Date, job: () => Promise<void>) {
+  const cronExpression = `${date.getMinutes()} ${date.getHours()} ${date.getDate()} ${
+    date.getMonth() + 1
+  } *`;
+  cron.schedule(cronExpression, job);
+}
+
 export async function createBooking(
   token: string,
   data: {
@@ -191,9 +199,15 @@ export async function createBooking(
         throw new Error("Kategori studio tidak valid");
     }
 
-    if (data.numberOfPeople < minPeople || data.numberOfPeople > maxPeople) {
+    if (data.numberOfPeople < minPeople) {
       throw new Error(
-        `Jumlah orang harus antara ${minPeople} dan ${maxPeople} untuk kategori ${schedule.studio.category.name}`
+        `Jumlah orang tidak boleh kurang dari ${minPeople} untuk kategori ${schedule.studio.category.name}`
+      );
+    }
+
+    if (data.numberOfPeople > maxPeople) {
+      throw new Error(
+        `Jumlah orang tidak boleh lebih dari ${maxPeople} untuk kategori ${schedule.studio.category.name}`
       );
     }
 
@@ -248,16 +262,12 @@ export async function createBooking(
         data: { available: false },
       });
     } else {
-      setTimeout(async () => {
-        try {
-          await prisma.schedule.update({
-            where: { id: data.scheduleId },
-            data: { available: false },
-          });
-        } catch (error) {
-          console.error("Error updating schedule availability:", error);
-        }
-      }, timeToBookingStart);
+      scheduleCronJob(bookingStartTime, async () => {
+        await prisma.schedule.update({
+          where: { id: data.scheduleId },
+          data: { available: false },
+        });
+      });
     }
 
     function formatCurrency(amount: number): string {
@@ -268,23 +278,19 @@ export async function createBooking(
       });
     }
 
-    let description = `Pembayaran untuk pemesanan - ${schedule.studio.name} (${schedule.studio.category.name})`;
+    let description = `${schedule.studio.name} - ${schedule.studio.category.name}`;
 
     if (data.extraPeople) {
       const totalExtraPersonCharge =
         data.extraPeople * schedule.studio.extraPersonCharge!;
-      description += `, dengan tambahan orang: ${
-        data.extraPeople
-      } orang x ${formatCurrency(
-        schedule.studio.extraPersonCharge!
-      )} = ${formatCurrency(totalExtraPersonCharge)}`;
+      description += ` | Tambahan ${data.extraPeople} Orang: ${formatCurrency(
+        totalExtraPersonCharge
+      )}`;
     }
 
     if (data.printPhoto) {
       const totalPrintCost = data.printPhoto * schedule.studio.printCost!;
-      description += `, serta tambahan cetak foto: ${data.printPhoto} paket (${
-        schedule.studio.inclusions
-      }) x ${formatCurrency(schedule.studio.printCost!)} = ${formatCurrency(
+      description += ` | Cetak Foto ${data.printPhoto} Paket: ${formatCurrency(
         totalPrintCost
       )}`;
     }
@@ -296,9 +302,9 @@ export async function createBooking(
 
       if (voucher) {
         const discountAmount = (amount * voucher.discount) / 100;
-        description += `, diskon ${voucher.code}: ${
+        description += ` | Diskon ${voucher.code} (${
           voucher.discount
-        }% = ${formatCurrency(discountAmount)}`;
+        }%): ${formatCurrency(discountAmount)}`;
       }
     }
 
@@ -454,13 +460,11 @@ async function scheduleDeletion(
       throw new Error("Kategori studio tidak valid");
   }
 
-  const now = new Date();
   const bookingEndTime = new Date(
-    Math.max(now.getTime(), bookingDate.getTime()) + deleteAfterMinutes * 60000
+    bookingDate.getTime() + deleteAfterMinutes * 60000
   );
-  const delay = bookingEndTime.getTime() - now.getTime();
 
-  setTimeout(async () => {
+  scheduleCronJob(bookingEndTime, async () => {
     try {
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
@@ -497,5 +501,5 @@ async function scheduleDeletion(
     } catch (error) {
       console.error("Error processing booking:", error);
     }
-  }, delay);
+  });
 }

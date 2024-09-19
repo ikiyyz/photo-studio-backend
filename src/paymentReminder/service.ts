@@ -142,24 +142,66 @@ async function sendPaymentReminderEmail(bookingId: string) {
     const finalPrice =
       discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
-    let description = `Pembayaran untuk pemesanan - ${studio.name} (${studio.category.name})`;
+    const styles = `
+      <style>
+        .description-item {
+          margin: 10px 0;
+        }
+        .description-label {
+          font-weight: bold;
+        }
+        @media (max-width: 600px) {
+          .description-item {
+            margin: 15px 0;
+          }
+        }
+      </style>
+      `;
+
+    let description = `
+      ${styles}
+      <div class="booking-description" role="region" aria-label="Detail Pemesanan">
+        <p class="description-item">
+          <span class="description-label">Studio:</span> ${studio.name}<br>
+          <span class="description-label">Kategori:</span> ${studio.category.name}
+        </p>
+      `;
 
     if (booking.extraPeople) {
       const extraPeopleCharge = studio.extraPersonCharge ?? 0;
-      description += `, dengan tambahan orang: ${
-        booking.extraPeople
-      } orang x ${formatCurrency(extraPeopleCharge)} = ${formatCurrency(
-        booking.extraPeople * extraPeopleCharge
-      )}`;
+      description += `
+        <p class="description-item" aria-label="Informasi Tambahan Orang">
+          <span class="description-label">Tambahan Orang:</span> ${
+            booking.extraPeople
+          }<br>
+          <span class="description-label">Biaya per Orang:</span> ${formatCurrency(
+            extraPeopleCharge
+          )}<br>
+          <span class="description-label">Total Biaya Tambahan:</span> ${formatCurrency(
+            booking.extraPeople * extraPeopleCharge
+          )}
+        </p>
+        `;
     }
 
     if (booking.printPhoto) {
       const printPhotoCharge = studio.printCost ?? 0;
-      description += `, serta tambahan cetak foto: ${
-        booking.printPhoto
-      } paket (${studio.inclusions}) x ${formatCurrency(
-        printPhotoCharge
-      )} = ${formatCurrency(booking.printPhoto * printPhotoCharge)}`;
+      description += `
+        <p class="description-item" aria-label="Informasi Cetak Foto">
+          <span class="description-label">Cetak Foto:</span> ${
+            booking.printPhoto
+          } paket<br>
+          <span class="description-label">Isi Paket:</span> ${
+            studio.inclusions
+          }<br>
+          <span class="description-label">Biaya per Paket:</span> ${formatCurrency(
+            printPhotoCharge
+          )}<br>
+          <span class="description-label">Total Biaya Cetak:</span> ${formatCurrency(
+            booking.printPhoto * printPhotoCharge
+          )}
+        </p>
+        `;
     }
 
     if (booking.voucherId && discountAppliedPrice) {
@@ -169,11 +211,23 @@ async function sendPaymentReminderEmail(bookingId: string) {
 
       if (voucher) {
         const discountAmount = (finalPrice * voucher.discount) / 100;
-        description += `, diskon ${voucher.code}: ${
-          voucher.discount
-        }% = ${formatCurrency(discountAmount)}`;
+        description += `
+          <p class="description-item" aria-label="Informasi Voucher">
+            <span class="description-label">Voucher:</span> ${voucher.code}<br>
+            <span class="description-label">Diskon:</span> ${
+              voucher.discount
+            }%<br>
+            <span class="description-label">Penghematan:</span> ${formatCurrency(
+              discountAmount
+            )}
+          </p>
+          `;
       }
     }
+
+    description += `
+      </div>
+      `;
 
     let paymentChannel = "Unknown";
     let invoiceUrl = "#";
