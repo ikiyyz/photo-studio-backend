@@ -140,24 +140,28 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
     const finalPrice =
       discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
-    let description = `Pembayaran untuk pemesanan - ${studio.name} (${studio.category.name})`;
+    let description = `Pembayaran: ${studio.name} (${studio.category.name})`;
 
     if (booking.extraPeople) {
       const extraPeopleCharge = studio.extraPersonCharge ?? 0;
-      description += `, dengan tambahan orang: ${
-        booking.extraPeople
-      } orang x ${formatCurrency(extraPeopleCharge)} = ${formatCurrency(
+      description += `
+            | Tambahan Orang: ${booking.extraPeople} x ${formatCurrency(
+        extraPeopleCharge
+      )} = $ ${formatCurrency(printPhotoCharge)}${formatCurrency(
         booking.extraPeople * extraPeopleCharge
-      )}`;
+      )}
+          `;
     }
 
     if (booking.printPhoto) {
       const printPhotoCharge = studio.printCost ?? 0;
-      description += `, serta tambahan cetak foto: ${
-        booking.printPhoto
-      } paket (${studio.inclusions}) x ${formatCurrency(
-        printPhotoCharge
-      )} = ${formatCurrency(booking.printPhoto * printPhotoCharge)}`;
+      description += `
+            | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
+        studio.inclusions
+      }) x ${formatCurrency(printPhotoCharge)} = ${formatCurrency(
+        booking.printPhoto * printPhotoCharge
+      )}
+          `;
     }
 
     if (booking.voucherId && discountAppliedPrice) {
@@ -167,9 +171,11 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
 
       if (voucher) {
         const discountAmount = (finalPrice * voucher.discount) / 100;
-        description += `, diskon ${voucher.code}: ${
-          voucher.discount
-        }% = ${formatCurrency(discountAmount)}`;
+        description += `
+              | Diskon ${voucher.code}: ${voucher.discount}% = ${formatCurrency(
+          discountAmount
+        )}
+            `;
       }
     }
 

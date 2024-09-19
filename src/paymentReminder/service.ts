@@ -142,66 +142,41 @@ async function sendPaymentReminderEmail(bookingId: string) {
     const finalPrice =
       discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
-    const styles = `
-      <style>
-        .description-item {
-          margin: 10px 0;
-        }
-        .description-label {
-          font-weight: bold;
-        }
-        @media (max-width: 600px) {
-          .description-item {
-            margin: 15px 0;
-          }
-        }
-      </style>
-      `;
-
-    let description = `
-      ${styles}
-      <div class="booking-description" role="region" aria-label="Detail Pemesanan">
-        <p class="description-item">
-          <span class="description-label">Studio:</span> ${studio.name}<br>
-          <span class="description-label">Kategori:</span> ${studio.category.name}
-        </p>
-      `;
+    let description = `Pembayaran: ${studio.name} (${studio.category.name})`;
 
     if (booking.extraPeople) {
       const extraPeopleCharge = studio.extraPersonCharge ?? 0;
       description += `
-        <p class="description-item" aria-label="Informasi Tambahan Orang">
-          <span class="description-label">Tambahan Orang:</span> ${
-            booking.extraPeople
-          }<br>
-          <span class="description-label">Biaya per Orang:</span> ${formatCurrency(
-            extraPeopleCharge
-          )}<br>
-          <span class="description-label">Total Biaya Tambahan:</span> ${formatCurrency(
-            booking.extraPeople * extraPeopleCharge
-          )}
-        </p>
+          | Tambahan Orang: ${booking.extraPeople} x ${formatCurrency(
+        extraPeopleCharge
+      )} = ${formatCurrency(booking.extraPeople * extraPeopleCharge)}
         `;
     }
 
     if (booking.printPhoto) {
       const printPhotoCharge = studio.printCost ?? 0;
       description += `
-        <p class="description-item" aria-label="Informasi Cetak Foto">
-          <span class="description-label">Cetak Foto:</span> ${
-            booking.printPhoto
-          } paket<br>
-          <span class="description-label">Isi Paket:</span> ${
-            studio.inclusions
-          }<br>
-          <span class="description-label">Biaya per Paket:</span> ${formatCurrency(
-            printPhotoCharge
-          )}<br>
-          <span class="description-label">Total Biaya Cetak:</span> ${formatCurrency(
-            booking.printPhoto * printPhotoCharge
-          )}
-        </p>
+          | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
+        studio.inclusions
+      }) x ${formatCurrency(printPhotoCharge)} = ${formatCurrency(
+        booking.printPhoto * printPhotoCharge
+      )}
         `;
+    }
+
+    if (booking.voucherId && discountAppliedPrice) {
+      const voucher = await prisma.voucher.findUnique({
+        where: { id: booking.voucherId },
+      });
+
+      if (voucher) {
+        const discountAmount = (finalPrice * voucher.discount) / 100;
+        description += `
+            | Diskon ${voucher.code}: ${voucher.discount}% = ${formatCurrency(
+          discountAmount
+        )}
+          `;
+      }
     }
 
     if (booking.voucherId && discountAppliedPrice) {

@@ -278,21 +278,25 @@ export async function createBooking(
       });
     }
 
-    let description = `${schedule.studio.name} - ${schedule.studio.category.name}`;
+    let description = `Pembayaran: ${schedule.studio.name} - ${schedule.studio.category.name}`;
 
     if (data.extraPeople) {
-      const totalExtraPersonCharge =
-        data.extraPeople * schedule.studio.extraPersonCharge!;
-      description += ` | Tambahan ${data.extraPeople} Orang: ${formatCurrency(
-        totalExtraPersonCharge
-      )}`;
+      const extraPeopleCharge = schedule.studio.extraPersonCharge ?? 0;
+      const totalExtraPersonCharge = data.extraPeople * extraPeopleCharge;
+      description += ` | Tambahan ${data.extraPeople} Orang x ${formatCurrency(
+        extraPeopleCharge
+      )} = ${formatCurrency(totalExtraPersonCharge)}`;
     }
 
     if (data.printPhoto) {
-      const totalPrintCost = data.printPhoto * schedule.studio.printCost!;
-      description += ` | Cetak Foto ${data.printPhoto} Paket: ${formatCurrency(
-        totalPrintCost
-      )}`;
+      const printPhotoCharge = schedule.studio.printCost ?? 0;
+      description += `
+          | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
+        schedule.studio.inclusions
+      }) x ${formatCurrency(printPhotoCharge)} = ${formatCurrency(
+        data.printPhoto * printPhotoCharge
+      )}
+        `;
     }
 
     if (data.voucherId && discountApplied) {
