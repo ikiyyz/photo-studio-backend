@@ -23,11 +23,18 @@ model AboutSection {
 }
 
 model Profile {
+<<<<<<< HEAD
     id          String @id @default(uuid())
     userId      String @unique
     user        User   @relation(fields: [userId], references: [id])
     username    String @unique
     email       String @unique
+=======
+    id          String   @id @default(uuid())
+    userId      String   @unique
+    name        String   @unique
+    email       String   @unique
+>>>>>>> origin/gyan
     phoneNumber String
 
     createdAt DateTime @default(now())

@@ -168,10 +168,15 @@ export async function registerUser(
   email: string,
   phoneNumber: string,
   password: string,
-  confirmPassword: string
+  confirmPassword: string,
+  googleId?: string // parameter googleId bersifat opsional
 ) {
   try {
+<<<<<<< HEAD
     if (!name || !email || !phoneNumber || !password || !confirmPassword) {
+=======
+    if (!name || !email || !phoneNumber || (googleId ? true : !password) || (googleId ? true : !confirmPassword)) {
+>>>>>>> origin/gyan
       return {
         status: 400,
         message:
@@ -179,101 +184,133 @@ export async function registerUser(
       };
     }
 
-    if (!isValidEmailFormat(email)) {
-      return {
-        status: 400,
-        message:
-          "Format email tidak valid. Silakan gunakan alamat email dari domain yang diperbolehkan.",
-      };
-    }
+    if (googleId) {
+      const existingUser = await prisma.user.findUnique({ where: { email } });
+      if (existingUser) {
+        return {
+          status: 400,
+          message:
+            "Email telah terdaftar. Silakan gunakan email lain atau masuk.",
+        };
+      }
 
-    if (password !== confirmPassword) {
-      return {
-        status: 400,
-        message: "Password dan konfirmasi password tidak cocok.",
-      };
-    }
-
-    const passwordValidation = validatePassword(password);
-    if (!passwordValidation.valid) {
-      return {
-        status: 400,
-        message: passwordValidation.message,
-      };
-    }
-
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-    if (existingUser) {
-      return {
-        status: 400,
-        message:
-          "Email telah terdaftar. Silakan gunakan email lain atau masuk.",
-      };
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const newUser = await prisma.user.create({
-      data: {
-        name,
-        email,
-        phoneNumber,
-        password: hashedPassword,
-        profile: {
-          create: {
-            username: name.split(" ")[0],
-            email,
-            phoneNumber: "",
+      const newUser = await prisma.user.create({
+        data: {
+          name,
+          email,
+          password: "", 
+          phoneNumber: "",
+          googleId,
+          profile: {
+            create: {
+              username: name.split(" ")[0],
+              email,
+              phoneNumber,
+            },
           },
         },
-      },
-      include: {
-        profile: true,
-      },
-    });
+        include: {
+          profile: true,
+        },
+      });
 
-    await sendWelcomeEmail(email, name);
+      const token = jwt.sign({ userId: newUser.id }, JWT_SECRET, {
+        expiresIn: "30d",
+      });
 
-    const token = jwt.sign({ userId: newUser.id }, JWT_SECRET, {
-      expiresIn: "30d",
-    });
+      return {
+        status: 200,
+        message: "Pendaftaran berhasil.",
+        user: { id: newUser.id, name: newUser.name, email: newUser.email },
+        token,
+      };
+    } else {
+      if (!isValidEmailFormat(email)) {
+        return {
+          status: 400,
+          message:
+            "Format email tidak valid. Silakan gunakan alamat email dari domain yang diperbolehkan.",
+        };
+      }
 
-    return {
-      status: 200,
-      message:
-        "Pendaftaran berhasil. Silakan periksa email Anda untuk pesan selamat datang.",
-      user: { id: newUser.id, name: newUser.name, email: newUser.email },
-      token,
-    };
+      if (password !== confirmPassword) {
+        return {
+          status: 400,
+          message: "Password dan konfirmasi password tidak cocok.",
+        };
+      }
+
+      const passwordValidation = validatePassword(password);
+      if (!passwordValidation.valid) {
+        return {
+          status: 400,
+          message: passwordValidation.message,
+        };
+      }
+
+      const existingUser = await prisma.user.findUnique({ where: { email } });
+      if (existingUser) {
+        return {
+          status: 400,
+          message:
+            "Email telah terdaftar. Silakan gunakan email lain atau masuk.",
+        };
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      const newUser = await prisma.user.create({
+        data: {
+          name,
+          email,
+          phoneNumber,
+          password: hashedPassword,
+          profile: {
+            create: {
+              username: name.split(" ")[0],
+              email,
+              phoneNumber,
+            },
+          },
+        },
+        include: {
+          profile: true,
+        },
+      });
+
+      await sendWelcomeEmail(email, name);
+
+      const token = jwt.sign({ userId: newUser.id }, JWT_SECRET, {
+        expiresIn: "30d",
+      });
+
+      return {
+        status: 200,
+        message:
+          "Pendaftaran berhasil. Silakan periksa email Anda untuk pesan selamat datang.",
+        user: { id: newUser.id, name: newUser.name, email: newUser.email },
+        token,
+      };
+    }
   } catch (error) {
     console.error("Error in registerUser:", error);
-    return { status: 500, message: "Terjadi kesalahan pada server" };
+    return { status: 500, message: "Kesalahan server internal" };
   }
 }
 
-export async function authenticateUser(email: string, password: string) {
+export async function loginWithGoogle(
+  _googleId: string,
+  email: string
+) {
   try {
-    if (!isValidEmailFormat(email)) {
-      return {
-        status: 400,
-        message:
-          "Format email tidak valid. Silakan gunakan alamat email dari domain yang diperbolehkan.",
-      };
-    }
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
 
-    const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
       return {
         status: 400,
-        message: "Email atau password tidak valid. Silakan coba lagi.",
-      };
-    }
-
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
-      return {
-        status: 400,
-        message: "Email atau password tidak valid. Silakan coba lagi.",
+        message: "Email tidak ditemukan. Silakan mendaftar terlebih dahulu.",
       };
     }
 
@@ -283,18 +320,16 @@ export async function authenticateUser(email: string, password: string) {
 
     return {
       status: 200,
-      message: "Autentikasi berhasil.",
+      message: "Login berhasil.",
       user: { id: user.id, name: user.name, email: user.email },
       token,
     };
   } catch (error) {
-    console.error("Error in authenticateUser:", error);
-    return {
-      status: 500,
-      message: "Kesalahan server. Silakan coba lagi nanti.",
-    };
+    console.error("Error in loginWithGoogle:", error);
+    return { status: 500, message: "Kesalahan server internal" };
   }
 }
+<<<<<<< HEAD
 
 export function refreshToken(token: string): string {
   try {
@@ -326,3 +361,5 @@ export function isTokenExpiringSoon(
 
   return remainingTime < thresholdInSeconds;
 }
+=======
+>>>>>>> origin/gyan

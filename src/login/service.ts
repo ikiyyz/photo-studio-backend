@@ -4,6 +4,7 @@ import prisma from "../lib/db";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import passport from "passport";
 
+
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const CLIENT_ID = process.env.CLIENT_ID as string;
 const CLIENT_SECRET = process.env.CLIENT_SECRET as string;
@@ -12,6 +13,7 @@ if (!JWT_SECRET || !CLIENT_ID || !CLIENT_SECRET) {
   throw new Error("Environment variables must be defined");
 }
 
+<<<<<<< HEAD
 // Google OAuth
 passport.use(
   new GoogleStrategy(
@@ -30,6 +32,22 @@ passport.use(
     }
   )
 );
+=======
+// Konfigurasi Google OAuth
+passport.use(new GoogleStrategy({
+  clientID: process.env.GOOGLE_CLIENT_ID as string,
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+callbackURL: "/auth/google/callback",
+},
+async (_accessToken, _refreshToken, profile, done) => {
+  try {
+    const user = await authenticateGoogleUser(profile);
+    done(null, user);
+  } catch (error) {
+    done(error);
+  }
+}));
+>>>>>>> origin/gyan
 
 passport.serializeUser((user: any, done) => {
   done(null, user.id);
@@ -75,7 +93,10 @@ export async function authenticateUser(
         };
       }
     } else {
+<<<<<<< HEAD
       // Login email dan password
+=======
+>>>>>>> origin/gyan
       if (!isValidEmailFormat(email)) {
         return {
           status: 400,
@@ -129,8 +150,13 @@ export async function authenticateGoogleUser(profile: any) {
         email: profile.emails[0].value,
         googleId: profile.id,
         name: profile.displayName,
+<<<<<<< HEAD
         password: "",
         phoneNumber: "",
+=======
+        password: "", 
+        phoneNumber:"",
+>>>>>>> origin/gyan
       },
     });
     return user;
