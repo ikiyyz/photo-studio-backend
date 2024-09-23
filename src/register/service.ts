@@ -265,6 +265,16 @@ export async function registerUser(
         };
       }
 
+      const existingPhoneNumber = await prisma.user.findUnique({
+        where: { phoneNumber },
+      });
+      if (existingPhoneNumber) {
+        return {
+          status: 400,
+          message: "Nomor telepon telah terdaftar. Silakan gunakan nomor lain.",
+        };
+      }
+
       if (password !== confirmPassword) {
         return {
           status: 400,
