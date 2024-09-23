@@ -1,8 +1,8 @@
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import prisma from "../lib/db";
-import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import passport from "passport";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
 const CLIENT_ID = process.env.CLIENT_ID as string;

@@ -17,6 +17,12 @@ import paymentReminderRoute from "./paymentReminder/route";
 import passport from "passport";
 import session from "express-session";
 
+import adminUserRoute from "./admin/user/route";
+import adminStudioRoute from "./admin/studio/route";
+import adminCategoryRoute from "./admin/category/route";
+import adminReportRoute from "./admin/report/route";
+import adminBookingRoute from "./admin/booking/route";
+
 dotenv.config();
 
 const app = express();
@@ -49,6 +55,13 @@ app.use("/", voucherRoute);
 app.use("/", bookingConfirmationRoute);
 app.use("/", reviewRoute);
 app.use("/", paymentReminderRoute);
+
+// Rute Admin
+app.use("/", adminUserRoute);
+app.use("/", adminStudioRoute);
+app.use("/", adminCategoryRoute);
+app.use("/", adminReportRoute);
+app.use("/", adminBookingRoute);
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);

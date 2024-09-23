@@ -1,7 +1,7 @@
 import prisma from "../lib/db";
 import jwt from "jsonwebtoken";
 import axios from "axios";
-import cron from "node-cron";
+import { scheduleJob as nodeScheduleJob } from "node-schedule";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
 import { sendReviewRequestEmail } from "../review/service";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
@@ -121,9 +121,9 @@ const createInvoice = async (data: {
   }
 };
 
-function scheduleCronJob(date: Date, job: () => Promise<void>): void;
+function scheduleJob(date: Date, job: () => Promise<void>): void;
 
-function scheduleCronJob(date: Date, job: () => Promise<void>) {
+function scheduleJob(date: Date, job: () => Promise<void>): void {
   const now = new Date();
   if (date <= now) {
     console.warn(
@@ -132,11 +132,7 @@ function scheduleCronJob(date: Date, job: () => Promise<void>) {
     return;
   }
 
-  const cronExpression = `${date.getMinutes()} ${date.getHours()} ${date.getDate()} ${
-    date.getMonth() + 1
-  } *`;
-
-  cron.schedule(cronExpression, async () => {
+  nodeScheduleJob(date, async () => {
     try {
       await job();
     } catch (error) {
@@ -185,13 +181,13 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 23;
+    const closingHour = 19;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
 
     if (bookingHour < openingHour || bookingHour >= closingHour) {
-      throw new Error("Waktu booking tidak sesuai dengan jam buka studio");
+      throw new Error("Waktu booking tidak sesuai dengan jam buka studio.");
     }
 
     const studioCategory = schedule.studio.category.name.toLowerCase();
@@ -278,7 +274,7 @@ export async function createBooking(
         data: { available: false },
       });
     } else {
-      scheduleCronJob(bookingStartTime, async () => {
+      scheduleJob(bookingStartTime, async () => {
         const updatedBooking = await prisma.booking.findUnique({
           where: { id: booking.id },
         });
@@ -493,7 +489,7 @@ async function scheduleDeletion(
     bookingDate.getTime() + deleteAfterMinutes * 60000
   );
 
-  scheduleCronJob(bookingEndTime, async () => {
+  scheduleJob(bookingEndTime, async () => {
     try {
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
