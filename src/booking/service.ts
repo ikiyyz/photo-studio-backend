@@ -121,13 +121,29 @@ const createInvoice = async (data: {
   }
 };
 
+function scheduleCronJob(date: Date, job: () => Promise<void>): void;
+
 function scheduleCronJob(date: Date, job: () => Promise<void>) {
+  const now = new Date();
+  if (date <= now) {
+    console.warn(
+      "Tanggal yang dijadwalkan sudah lewat. Job tidak dijadwalkan."
+    );
+    return;
+  }
+
   const cronExpression = `${date.getMinutes()} ${date.getHours()} ${date.getDate()} ${
     date.getMonth() + 1
   } *`;
-  cron.schedule(cronExpression, job);
-}
 
+  cron.schedule(cronExpression, async () => {
+    try {
+      await job();
+    } catch (error) {
+      console.error("Error executing scheduled job:", error);
+    }
+  });
+}
 export async function createBooking(
   token: string,
   data: {
@@ -169,7 +185,7 @@ export async function createBooking(
     }
 
     const openingHour = 10;
-    const closingHour = 19;
+    const closingHour = 23;
 
     const bookingDate = new Date(data.date);
     const bookingHour = bookingDate.getHours();
@@ -263,10 +279,19 @@ export async function createBooking(
       });
     } else {
       scheduleCronJob(bookingStartTime, async () => {
-        await prisma.schedule.update({
-          where: { id: data.scheduleId },
-          data: { available: false },
+        const updatedBooking = await prisma.booking.findUnique({
+          where: { id: booking.id },
         });
+
+        if (
+          updatedBooking &&
+          updatedBooking.paymentStatus === PaymentStatus.pending
+        ) {
+          await prisma.schedule.update({
+            where: { id: data.scheduleId },
+            data: { available: false },
+          });
+        }
       });
     }
 
@@ -362,7 +387,6 @@ export async function getBookingById(bookingId: string) {
 
 export async function updateBookingPayment(payload: any) {
   try {
-    console.log("Received payload:", payload);
     const { external_id, status } = payload;
 
     let paymentStatus: PaymentStatus;
@@ -461,7 +485,8 @@ async function scheduleDeletion(
       deleteAfterMinutes = 45;
       break;
     default:
-      throw new Error("Kategori studio tidak valid");
+      console.error("Invalid studio category slug");
+      return;
   }
 
   const bookingEndTime = new Date(
@@ -476,6 +501,7 @@ async function scheduleDeletion(
       });
 
       if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
+        console.warn("Booking not found or not completed.");
         return;
       }
 
@@ -486,14 +512,13 @@ async function scheduleDeletion(
         await sendReviewRequestEmail(userEmail, bookingId, {
           name: userName || "Pengguna",
         });
-
-        console.log("Permintaan review telah dikirim.");
+        console.log("Review request sent.");
 
         await prisma.booking.update({
           where: { id: bookingId },
           data: { isArchived: true },
         });
-        console.log("Booking telah diarsipkan.");
+        console.log("Booking archived.");
 
         if (booking.scheduleId) {
           await prisma.schedule.update({
