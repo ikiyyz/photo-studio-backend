@@ -4,8 +4,8 @@ import dotenv from "dotenv";
 import aboutRoute from "./aboutSection/route";
 import registerRoute from "./register/route";
 import loginRoute from "./login/route";
+import profileRoute from "./profile/route";
 import forgotPasswordRoute from "./forgotPassword/route";
-import userRoute from "./profile/route";
 import studioRoute from "./studio/route";
 import studioCategoryRoute from "./studioCategory/route";
 import scheduleRoute from "./schedule/route";
@@ -22,6 +22,7 @@ import adminStudioRoute from "./admin/studio/route";
 import adminCategoryRoute from "./admin/category/route";
 import adminReportRoute from "./admin/report/route";
 import adminBookingRoute from "./admin/booking/route";
+import adminVoucherRoute from "./admin/voucher/route";
 
 dotenv.config();
 
@@ -45,8 +46,8 @@ app.use(passport.session());
 app.use("/", aboutRoute);
 app.use("/", registerRoute);
 app.use("/", loginRoute);
+app.use("/", profileRoute);
 app.use("/", forgotPasswordRoute);
-app.use("/", userRoute);
 app.use("/", studioRoute);
 app.use("/", studioCategoryRoute);
 app.use("/", scheduleRoute);
@@ -62,7 +63,8 @@ app.use("/", adminStudioRoute);
 app.use("/", adminCategoryRoute);
 app.use("/", adminReportRoute);
 app.use("/", adminBookingRoute);
+app.use("/", adminVoucherRoute);
 
 app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
+  console.log(`Foto Studio server is running on http://localhost:${PORT}`);
 });

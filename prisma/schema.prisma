@@ -13,6 +13,11 @@ enum PaymentStatus {
     failed
 }
 
+enum DiscountType {
+    percentage
+    flat
+}
+
 model AboutSection {
     id          String @id @default(uuid())
     title       String
@@ -59,8 +64,9 @@ model StudioCategory {
 
     studios Studio[]
 
-    createdAt DateTime @default(now())
-    updatedAt DateTime @default(now())
+    createdAt DateTime  @default(now())
+    updatedAt DateTime  @default(now())
+    Voucher   Voucher[]
 }
 
 model Studio {
@@ -97,12 +103,18 @@ model Schedule {
 }
 
 model Voucher {
-    id             String   @id @default(uuid())
-    code           String   @unique
-    discount       Float
-    expirationDate DateTime
+    id                    String         @id @default(uuid())
+    code                  String         @unique
+    categoryId            String
+    category              StudioCategory @relation(fields: [categoryId], references: [id])
+    discountType          DiscountType
+    discountValue         Float
+    expirationDate        DateTime
+    minimumPurchaseAmount Float
+    maxUsage              Int?
+    currentUsage          Int            @default(0)
 
-    bookings Booking[]
+    Booking Booking[]
 
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt

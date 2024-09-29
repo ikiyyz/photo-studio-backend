@@ -1,6 +1,11 @@
 import express, { Request, Response } from "express";
 import prisma from "../lib/db";
-import { createBooking, getBookingById, updateBookingPayment } from "./service";
+import {
+  getCurrentBookings,
+  createBooking,
+  getBookingById,
+  updateBookingPayment,
+} from "./service";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -24,7 +29,7 @@ router.post("/bookings", async (req: Request, res: Response) => {
     printPhoto,
   } = req.body;
 
-  if (!scheduleId || !numberOfPeople || !date || !theme) {
+  if (!numberOfPeople || !date || !theme) {
     return res.status(400).json({ error: "Semua field harus diisi" });
   }
 
@@ -78,6 +83,31 @@ router.post("/bookings", async (req: Request, res: Response) => {
   }
 });
 
+router.get("/bookings/current", async (req: Request, res: Response) => {
+  const token = req.headers.authorization?.split(" ")[1];
+
+  if (!token) {
+    return res.status(401).json({ error: "Token tidak ditemukan" });
+  }
+
+  try {
+    const currentBookings = await getCurrentBookings(token);
+
+    if (!currentBookings || currentBookings.length === 0) {
+      return res.status(404).json({
+        error: "Tidak ada booking aktif ditemukan untuk pengguna ini.",
+      });
+    }
+
+    res.json({
+      currentBookings,
+    });
+  } catch (error) {
+    console.error("Error fetching current bookings:", error);
+    res.status(500).json({ error: "Error fetching current bookings" });
+  }
+});
+
 router.get("/bookings/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   try {
@@ -96,7 +126,6 @@ router.post("/webhook/xendit", async (req: Request, res: Response) => {
   const token = req.headers["x-callback-token"] as string;
   const payload = req.body;
 
-  console.log("Received token:", token);
   console.log("Expected token:", WEBHOOK_TOKEN);
 
   if (token !== WEBHOOK_TOKEN) {

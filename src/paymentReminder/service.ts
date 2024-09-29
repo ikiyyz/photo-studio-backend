@@ -27,6 +27,11 @@ if (
   throw new Error("Environment variables must be defined");
 }
 
+enum DiscountType {
+  percentage = "percentage",
+  flat = "flat",
+}
+
 const oAuth2Client = new google.auth.OAuth2(
   CLIENT_ID,
   CLIENT_SECRET,
@@ -169,40 +174,28 @@ async function sendPaymentReminderEmail(bookingId: string) {
         where: { id: booking.voucherId },
       });
 
-      if (voucher) {
-        const discountAmount = (finalPrice * voucher.discount) / 100;
+      if (!voucher) {
+        throw new Error("Voucher tidak ditemukan.");
+      }
+
+      let discountAmount: number;
+
+      if (voucher.discountType === DiscountType.percentage) {
+        discountAmount = (originalPrice * voucher.discountValue) / 100;
         description += `
-            | Diskon ${voucher.code}: ${voucher.discount}% = ${formatCurrency(
-          discountAmount
-        )}
+            | Diskon ${voucher.code}: ${
+          voucher.discountValue
+        }% = ${formatCurrency(discountAmount)}
           `;
+      } else if (voucher.discountType === DiscountType.flat) {
+        discountAmount = voucher.discountValue;
+        description += `
+            | Diskon ${voucher.code}: Flat ${formatCurrency(discountAmount)} 
+          `;
+      } else {
+        throw new Error("Tipe diskon tidak valid");
       }
     }
-
-    if (booking.voucherId && discountAppliedPrice) {
-      const voucher = await prisma.voucher.findUnique({
-        where: { id: booking.voucherId },
-      });
-
-      if (voucher) {
-        const discountAmount = (finalPrice * voucher.discount) / 100;
-        description += `
-          <p class="description-item" aria-label="Informasi Voucher">
-            <span class="description-label">Voucher:</span> ${voucher.code}<br>
-            <span class="description-label">Diskon:</span> ${
-              voucher.discount
-            }%<br>
-            <span class="description-label">Penghematan:</span> ${formatCurrency(
-              discountAmount
-            )}
-          </p>
-          `;
-      }
-    }
-
-    description += `
-      </div>
-      `;
 
     let paymentChannel = "Unknown";
     let invoiceUrl = "#";

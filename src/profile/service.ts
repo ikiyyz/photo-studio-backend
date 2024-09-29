@@ -13,13 +13,10 @@ interface DecodedToken extends JwtPayload {
 
 export async function getUserProfile(userId: string) {
   try {
-    const user = await prisma.user.findUnique({
+    return await prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        profile: true,
-      },
+      select: { profile: true, name: true, email: true, phoneNumber: true },
     });
-    return user;
   } catch (error) {
     console.error("Error fetching user profile:", error);
     throw new Error("Error fetching user profile");

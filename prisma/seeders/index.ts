@@ -1,6 +1,7 @@
 import { seedStudioCategory } from "./studioCategory";
 import { seedAboutSection } from "./aboutSection";
 import { seedStudios } from "./studio";
+import { seedVouchers } from "./voucher";
 import prisma from "../../src/lib/db";
 
 const main = async () => {
@@ -8,6 +9,7 @@ const main = async () => {
     await seedStudioCategory();
     await seedAboutSection();
     await seedStudios();
+    await seedVouchers();
   } catch (error) {
     console.error("Error during seeding:", error);
   } finally {

@@ -1,22 +1,29 @@
 import prisma from "../lib/db";
 
-const JWT_SECRET = process.env.JWT_SECRET as string;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET is not defined in environment variables");
+enum DiscountType {
+  percentage = "percentage",
+  flat = "flat",
 }
 
 export async function createVoucher(
   code: string,
-  discount: number,
-  expirationDate: Date
+  discountType: DiscountType,
+  discountValue: number,
+  expirationDate: Date,
+  minimumPurchaseAmount: number,
+  maxUsage: number | null,
+  categoryId: string
 ) {
   try {
     const voucher = await prisma.voucher.create({
       data: {
         code,
-        discount,
+        discountType,
+        discountValue,
         expirationDate,
+        minimumPurchaseAmount,
+        maxUsage,
+        categoryId,
       },
     });
     return voucher;
@@ -26,32 +33,44 @@ export async function createVoucher(
   }
 }
 
-export async function getVoucherByCode(code: string) {
-  try {
-    const voucher = await prisma.voucher.findUnique({
-      where: { code },
-    });
-    return voucher;
-  } catch (error) {
-    console.error("Error fetching voucher:", error);
-    throw new Error("Error fetching voucher");
-  }
-}
-
-// voucher ke booking
 export async function applyVoucherToBooking(
   bookingId: string,
-  voucherId: string
+  voucherCode: string
 ) {
   try {
+    const voucher = await prisma.voucher.findUnique({
+      where: { code: voucherCode },
+    });
+
+    if (!voucher) {
+      throw new Error("Voucher tidak ditemukan");
+    }
+
+    if (voucher.expirationDate < new Date()) {
+      throw new Error("Voucher sudah kadaluarsa");
+    }
+
+    if (voucher.maxUsage && voucher.currentUsage >= voucher.maxUsage) {
+      throw new Error("Voucher sudah mencapai batas maksimal penggunaan");
+    }
+
+    await prisma.voucher.update({
+      where: { id: voucher.id },
+      data: {
+        currentUsage: { increment: 1 },
+      },
+    });
+
     await prisma.booking.update({
       where: { id: bookingId },
       data: {
-        voucherId,
+        voucherId: voucher.id,
       },
     });
+
+    return { message: "Voucher berhasil diaplikasikan" };
   } catch (error) {
-    console.error("Error applying voucher to booking:", error);
-    throw new Error("Error applying voucher to booking");
+    console.error("Error applying voucher:", error);
+    throw new Error("Error applying voucher");
   }
 }

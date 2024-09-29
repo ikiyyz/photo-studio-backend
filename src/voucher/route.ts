@@ -1,51 +1,55 @@
 import express, { Request, Response } from "express";
-import dotenv from "dotenv";
-import {
-  createVoucher,
-  getVoucherByCode,
-  applyVoucherToBooking,
-} from "../voucher/service";
-
-dotenv.config();
+import { createVoucher, applyVoucherToBooking } from "../voucher/service";
 
 const router = express.Router();
 
 router.post("/vouchers", async (req: Request, res: Response) => {
-  const { code, discount, expirationDate } = req.body;
+  const {
+    code,
+    discountType,
+    discountValue,
+    expirationDate,
+    minimumPurchaseAmount,
+    maxUsage,
+    categoryId,
+  } = req.body;
 
-  if (!code || !discount || !expirationDate) {
+  if (
+    !code ||
+    !discountType ||
+    !discountValue ||
+    !expirationDate ||
+    !minimumPurchaseAmount ||
+    !categoryId
+  ) {
     return res.status(400).json({ error: "Semua field harus diisi" });
+  }
+
+  if (discountValue < 0 || minimumPurchaseAmount < 0) {
+    return res
+      .status(400)
+      .json({ error: "Discount dan minimum purchase harus bernilai positif" });
   }
 
   try {
     const voucher = await createVoucher(
       code,
-      discount,
-      new Date(expirationDate)
+      discountType,
+      discountValue,
+      new Date(expirationDate),
+      minimumPurchaseAmount,
+      maxUsage || null,
+      categoryId
     );
+
     res.status(201).json(voucher);
   } catch (error) {
     console.error("Error creating voucher:", error);
+
     res.status(500).json({ error: "Error creating voucher" });
   }
 });
 
-router.get("/vouchers/:code", async (req: Request, res: Response) => {
-  const { code } = req.params;
-
-  try {
-    const voucher = await getVoucherByCode(code);
-    if (!voucher) {
-      return res.status(404).json({ error: "Voucher tidak ditemukan" });
-    }
-    res.json(voucher);
-  } catch (error) {
-    console.error("Error fetching voucher:", error);
-    res.status(500).json({ error: "Error fetching voucher" });
-  }
-});
-
-// Endpoint mengaplikasikan voucher ke booking
 router.post("/vouchers/apply", async (req: Request, res: Response) => {
   const { bookingId, voucherCode } = req.body;
 
@@ -56,17 +60,11 @@ router.post("/vouchers/apply", async (req: Request, res: Response) => {
   }
 
   try {
-    const voucher = await getVoucherByCode(voucherCode);
-    if (!voucher) {
-      return res
-        .status(404)
-        .json({ error: "Voucher tidak ditemukan atau tidak valid" });
-    }
-
-    await applyVoucherToBooking(bookingId, voucher.id);
-    res.status(200).json({ message: "Voucher berhasil diaplikasikan" });
+    const result = await applyVoucherToBooking(bookingId, voucherCode);
+    res.status(200).json(result);
   } catch (error) {
     console.error("Error applying voucher:", error);
+
     res.status(500).json({ error: "Error applying voucher" });
   }
 });

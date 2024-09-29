@@ -18,6 +18,11 @@ if (
   throw new Error("Environment variables must be defined");
 }
 
+enum DiscountType {
+  percentage = "percentage",
+  flat = "flat",
+}
+
 const oAuth2Client = new google.auth.OAuth2(
   CLIENT_ID,
   CLIENT_SECRET,
@@ -77,10 +82,11 @@ async function sendFailureNotificationEmail(
       throw new Error("Booking not found");
     }
 
-    const { schedule, user, Voucher } = booking;
+    const { schedule, user } = booking;
     const { studio } = schedule;
 
     const originalPrice = studio.pricePerSession || 0;
+
     const discount = booking.discountApplied || 0;
     const discountAppliedPrice = discount
       ? originalPrice - discount
@@ -95,31 +101,56 @@ async function sendFailureNotificationEmail(
     const finalPrice =
       discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
 
-    let description = `Pembayaran untuk pemesanan - ${studio.name} (${studio.category.name})`;
+    let description = `Pembayaran: ${studio.name} (${studio.category.name})`;
 
     if (booking.extraPeople) {
-      description += `, dengan tambahan orang: ${
-        booking.extraPeople
-      } orang x ${formatCurrency(
-        studio.extraPersonCharge || 0
-      )} = ${formatCurrency(
-        booking.extraPeople * (studio.extraPersonCharge || 0)
-      )}`;
+      const extraPeopleCharge = studio.extraPersonCharge ?? 0;
+      description += `
+            | Tambahan Orang: ${booking.extraPeople} x ${formatCurrency(
+        extraPeopleCharge
+      )} = $ ${formatCurrency(printPhotoCharge)}${formatCurrency(
+        booking.extraPeople * extraPeopleCharge
+      )}
+          `;
     }
 
     if (booking.printPhoto) {
-      description += `, serta tambahan cetak foto: ${
-        booking.printPhoto
-      } paket (${studio.inclusions}) x ${formatCurrency(
-        studio.printCost || 0
-      )} = ${formatCurrency(booking.printPhoto * (studio.printCost || 0))}`;
+      const printPhotoCharge = studio.printCost ?? 0;
+      description += `
+            | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
+        studio.inclusions
+      }) x ${formatCurrency(printPhotoCharge)} = ${formatCurrency(
+        booking.printPhoto * printPhotoCharge
+      )}
+          `;
     }
 
-    if (Voucher && discountAppliedPrice) {
-      const discountAmount = (finalPrice * Voucher.discount) / 100;
-      description += `, diskon ${Voucher.code}: ${
-        Voucher.discount
-      }% = ${formatCurrency(discountAmount)}`;
+    if (booking.voucherId && discountAppliedPrice) {
+      const voucher = await prisma.voucher.findUnique({
+        where: { id: booking.voucherId },
+      });
+
+      if (!voucher) {
+        throw new Error("Voucher tidak ditemukan.");
+      }
+
+      let discountAmount: number;
+
+      if (voucher.discountType === DiscountType.percentage) {
+        discountAmount = (originalPrice * voucher.discountValue) / 100;
+        description += `
+            | Diskon ${voucher.code}: ${
+          voucher.discountValue
+        }% = ${formatCurrency(discountAmount)}
+          `;
+      } else if (voucher.discountType === DiscountType.flat) {
+        discountAmount = voucher.discountValue;
+        description += `
+            | Diskon ${voucher.code}: Flat ${formatCurrency(discountAmount)} 
+          `;
+      } else {
+        throw new Error("Tipe diskon tidak valid");
+      }
     }
 
     const mailOptions = {

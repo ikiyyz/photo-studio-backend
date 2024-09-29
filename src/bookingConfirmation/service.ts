@@ -1,9 +1,9 @@
 import prisma from "../lib/db";
 import { sendPaymentReminderEmail } from "../paymentReminder/service";
+import { parsePhoneNumberFromString } from "libphonenumber-js";
 import { google } from "googleapis";
 import dotenv from "dotenv";
 import axios from "axios";
-import { parsePhoneNumberFromString } from "libphonenumber-js";
 const nodemailer = require("nodemailer");
 
 dotenv.config();
@@ -26,6 +26,11 @@ if (
   !XENDIT_SECRET_KEY
 ) {
   throw new Error("Environment variables must be defined");
+}
+
+enum DiscountType {
+  percentage = "percentage",
+  flat = "flat",
 }
 
 const oAuth2Client = new google.auth.OAuth2(
@@ -169,13 +174,26 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
         where: { id: booking.voucherId },
       });
 
-      if (voucher) {
-        const discountAmount = (finalPrice * voucher.discount) / 100;
+      if (!voucher) {
+        throw new Error("Voucher tidak ditemukan.");
+      }
+
+      let discountAmount: number;
+
+      if (voucher.discountType === DiscountType.percentage) {
+        discountAmount = (originalPrice * voucher.discountValue) / 100;
         description += `
-              | Diskon ${voucher.code}: ${voucher.discount}% = ${formatCurrency(
-          discountAmount
-        )}
-            `;
+            | Diskon ${voucher.code}: ${
+          voucher.discountValue
+        }% = ${formatCurrency(discountAmount)}
+          `;
+      } else if (voucher.discountType === DiscountType.flat) {
+        discountAmount = voucher.discountValue;
+        description += `
+            | Diskon ${voucher.code}: Flat ${formatCurrency(discountAmount)} 
+          `;
+      } else {
+        throw new Error("Tipe diskon tidak valid");
       }
     }
 

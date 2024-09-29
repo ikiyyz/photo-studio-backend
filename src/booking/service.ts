@@ -1,5 +1,5 @@
 import prisma from "../lib/db";
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload } from "jsonwebtoken";
 import axios from "axios";
 import { scheduleJob as nodeScheduleJob } from "node-schedule";
 import { sendBookingConfirmationEmail } from "../bookingConfirmation/service";
@@ -21,6 +21,17 @@ if (
   !CLIENT_SECRET
 ) {
   throw new Error("Environment variables must be defined");
+}
+
+enum PaymentStatus {
+  pending = "pending",
+  completed = "completed",
+  failed = "failed",
+}
+
+enum DiscountType {
+  percentage = "percentage",
+  flat = "flat",
 }
 
 const checkRefreshTokenValidity = async (): Promise<boolean> => {
@@ -52,12 +63,6 @@ const checkRefreshTokenValidity = async (): Promise<boolean> => {
     return false;
   }
 };
-
-enum PaymentStatus {
-  pending = "pending",
-  completed = "completed",
-  failed = "failed",
-}
 
 const createInvoice = async (data: {
   external_id: string;
@@ -121,14 +126,13 @@ const createInvoice = async (data: {
   }
 };
 
+// overload menjadwalkan job
 function scheduleJob(date: Date, job: () => Promise<void>): void;
 
 function scheduleJob(date: Date, job: () => Promise<void>): void {
   const now = new Date();
   if (date <= now) {
-    console.warn(
-      "Tanggal yang dijadwalkan sudah lewat. Job tidak dijadwalkan."
-    );
+    console.warn("Tanggal sudah lewat. Job tidak dijadwalkan.");
     return;
   }
 
@@ -140,6 +144,7 @@ function scheduleJob(date: Date, job: () => Promise<void>): void {
     }
   });
 }
+
 export async function createBooking(
   token: string,
   data: {
@@ -156,12 +161,16 @@ export async function createBooking(
     const isValid = await checkRefreshTokenValidity();
     if (!isValid) {
       throw new Error(
-        "Refresh token telah kadaluarsa. Booking tidak dapat diproses."
+        "Refresh token kadaluarsa. Booking tidak dapat diproses."
       );
     }
 
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    const decoded = jwt.verify(token, JWT_SECRET) as DecodedToken;
     const { userId } = decoded;
+
+    if (!userId) {
+      throw new Error("User ID tidak boleh kosong");
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -177,7 +186,7 @@ export async function createBooking(
     });
 
     if (!schedule || !schedule.available) {
-      throw new Error("Jadwal tidak tersedia");
+      throw new Error("Jadwal yang dipilih tidak tersedia");
     }
 
     const openingHour = 10;
@@ -188,6 +197,36 @@ export async function createBooking(
 
     if (bookingHour < openingHour || bookingHour >= closingHour) {
       throw new Error("Waktu booking tidak sesuai dengan jam buka studio.");
+    }
+
+    // meriksa ketersedian studio bardasarkan kategori
+    const studioCategorySlug = schedule.studio.category.slug;
+
+    const existingBookings = await prisma.booking.findMany({
+      where: {
+        date: bookingDate,
+        paymentStatus: {
+          in: [PaymentStatus.completed, PaymentStatus.pending],
+        },
+        schedule: {
+          studio: {
+            category: {
+              slug: studioCategorySlug,
+            },
+          },
+        },
+      },
+      include: {
+        schedule: {
+          include: {
+            studio: true,
+          },
+        },
+      },
+    });
+
+    if (existingBookings.length > 0) {
+      throw new Error(`Waktu ini telah terisi, Silakan pilih waktu lain.`);
     }
 
     const studioCategory = schedule.studio.category.name.toLowerCase();
@@ -213,13 +252,13 @@ export async function createBooking(
 
     if (data.numberOfPeople < minPeople) {
       throw new Error(
-        `Jumlah orang tidak boleh kurang dari ${minPeople} untuk kategori ${schedule.studio.category.name}`
+        `Jumlah orang minimal ${minPeople} untuk kategori ${schedule.studio.category.name}.`
       );
     }
 
     if (data.numberOfPeople > maxPeople) {
       throw new Error(
-        `Jumlah orang tidak boleh lebih dari ${maxPeople} untuk kategori ${schedule.studio.category.name}`
+        `Jumlah orang maksimal ${maxPeople} untuk kategori ${schedule.studio.category.name}.`
       );
     }
 
@@ -233,10 +272,14 @@ export async function createBooking(
       });
 
       if (voucher && voucher.expirationDate > new Date()) {
-        discountApplied = (amount * voucher.discount) / 100;
-        finalPrice = amount - discountApplied;
-      } else {
-        throw new Error("Voucher tidak valid atau sudah kadaluarsa");
+        if (voucher.discountType === DiscountType.percentage) {
+          discountApplied = (amount * voucher.discountValue) / 100;
+        } else if (voucher.discountType === DiscountType.flat) {
+          discountApplied = voucher.discountValue;
+        } else {
+          throw new Error("Tipe diskon tidak valid");
+        }
+        finalPrice -= discountApplied;
       }
     }
 
@@ -268,25 +311,80 @@ export async function createBooking(
     const bookingStartTime = new Date(data.date);
     const timeToBookingStart = bookingStartTime.getTime() - now.getTime();
 
-    if (timeToBookingStart <= 0) {
-      await prisma.schedule.update({
-        where: { id: data.scheduleId },
-        data: { available: false },
-      });
-    } else {
-      scheduleJob(bookingStartTime, async () => {
-        const updatedBooking = await prisma.booking.findUnique({
-          where: { id: booking.id },
-        });
-
-        if (
-          updatedBooking &&
-          updatedBooking.paymentStatus === PaymentStatus.pending
-        ) {
-          await prisma.schedule.update({
-            where: { id: data.scheduleId },
-            data: { available: false },
+    async function updateScheduleAvailability(
+      scheduleId: string,
+      available: boolean
+    ) {
+      try {
+        await prisma.$transaction(async (tx) => {
+          await tx.schedule.update({
+            where: { id: scheduleId },
+            data: { available },
           });
+        });
+      } catch (error) {
+        console.error(`Error updating schedule ${scheduleId}:`, error);
+      }
+    }
+
+    if (timeToBookingStart <= 0) {
+      await updateScheduleAvailability(data.scheduleId, false);
+    } else {
+      const job = nodeScheduleJob(bookingStartTime, async () => {
+        try {
+          await prisma.$transaction(async (tx) => {
+            const updatedBooking = await tx.booking.findUnique({
+              where: { id: booking.id },
+            });
+
+            if (updatedBooking) {
+              const isStudioAvailable = await tx.schedule.findUnique({
+                where: { id: data.scheduleId },
+              });
+
+              if (!isStudioAvailable?.available) {
+                return;
+              }
+
+              if (
+                updatedBooking.paymentStatus === PaymentStatus.pending ||
+                updatedBooking.paymentStatus === PaymentStatus.completed
+              ) {
+                await updateScheduleAvailability(data.scheduleId, false);
+              }
+            }
+          });
+        } catch (error) {
+          console.error("Error in main job:", error);
+        }
+      });
+
+      const checkTime = new Date(bookingStartTime.getTime() - 1000);
+      nodeScheduleJob(checkTime, async () => {
+        try {
+          await prisma.$transaction(async (tx) => {
+            const isStudioAvailable = await tx.schedule.findUnique({
+              where: { id: data.scheduleId },
+            });
+
+            if (isStudioAvailable?.available) {
+              const updatedBooking = await tx.booking.findUnique({
+                where: { id: booking.id },
+              });
+
+              if (updatedBooking) {
+                if (
+                  updatedBooking.paymentStatus === PaymentStatus.pending ||
+                  updatedBooking.paymentStatus === PaymentStatus.completed
+                ) {
+                  await updateScheduleAvailability(data.scheduleId, false);
+                  job.cancel();
+                }
+              }
+            }
+          });
+        } catch (error) {
+          console.error("Error in pre-check job:", error);
         }
       });
     }
@@ -325,11 +423,24 @@ export async function createBooking(
         where: { id: data.voucherId },
       });
 
-      if (voucher) {
-        const discountAmount = (amount * voucher.discount) / 100;
+      if (!voucher) {
+        throw new Error("Voucher tidak valid.");
+      }
+
+      let discountAmount: number;
+
+      if (voucher.discountType === DiscountType.percentage) {
+        discountAmount = (amount * voucher.discountValue) / 100;
         description += ` | Diskon ${voucher.code} (${
-          voucher.discount
+          voucher.discountValue
         }%): ${formatCurrency(discountAmount)}`;
+      } else if (voucher.discountType === DiscountType.flat) {
+        discountAmount = voucher.discountValue;
+        description += ` | Diskon ${voucher.code} (Flat: ${formatCurrency(
+          discountAmount
+        )}): ${formatCurrency(discountAmount)}`;
+      } else {
+        throw new Error("Tipe diskon tidak valid");
       }
     }
 
@@ -356,6 +467,12 @@ export async function createBooking(
 
     await sendPaymentReminderEmail(booking.id);
 
+    await scheduleDeletion(
+      booking.id,
+      new Date(data.date),
+      schedule.studio.category.slug
+    );
+
     return { booking, invoiceUrl: invoiceData.invoice_url };
   } catch (error: unknown) {
     if (error instanceof Error) {
@@ -364,6 +481,53 @@ export async function createBooking(
       throw new Error("Unknown error creating booking");
     }
   }
+}
+
+interface DecodedToken extends JwtPayload {
+  userId: string;
+}
+
+export async function getCurrentBookings(token: string) {
+  const decoded = jwt.verify(token, JWT_SECRET) as DecodedToken;
+  const { userId } = decoded;
+
+  if (!userId) {
+    throw new Error("User ID tidak boleh kosong");
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+  });
+
+  if (!user) {
+    throw new Error("User tidak ditemukan");
+  }
+
+  const currentBookings = await prisma.booking.findMany({
+    where: {
+      userId: user.id,
+      isArchived: false,
+      paymentStatus: {
+        in: [PaymentStatus.pending, PaymentStatus.completed],
+      },
+    },
+    include: {
+      schedule: {
+        include: {
+          studio: {
+            include: {
+              category: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  });
+
+  return currentBookings;
 }
 
 export async function getBookingById(bookingId: string) {
@@ -382,75 +546,80 @@ export async function getBookingById(bookingId: string) {
 }
 
 export async function updateBookingPayment(payload: any) {
+  const { external_id, status } = payload;
+
+  let paymentStatus: PaymentStatus;
+  if (status === "PAID") {
+    paymentStatus = PaymentStatus.completed;
+  } else if (status === "EXPIRED") {
+    paymentStatus = PaymentStatus.failed;
+  } else {
+    paymentStatus = PaymentStatus.pending;
+  }
+
   try {
-    const { external_id, status } = payload;
-
-    let paymentStatus: PaymentStatus;
-    if (status === "PAID") {
-      paymentStatus = PaymentStatus.completed;
-    } else if (status === "EXPIRED") {
-      paymentStatus = PaymentStatus.failed;
-    } else {
-      paymentStatus = PaymentStatus.pending;
-    }
-
-    const booking = await prisma.booking.update({
-      where: { id: external_id },
-      data: { paymentStatus },
-      include: {
-        user: true,
-        schedule: {
-          include: {
-            studio: {
-              include: {
-                category: true,
+    const booking = await prisma.$transaction(async (prisma) => {
+      const updatedBooking = await prisma.booking.update({
+        where: { id: external_id },
+        data: { paymentStatus },
+        include: {
+          user: true,
+          schedule: {
+            include: {
+              studio: {
+                include: {
+                  category: true,
+                },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    const userEmail = booking.user?.email;
+      const userEmail = updatedBooking.user?.email;
 
-    if (paymentStatus === PaymentStatus.completed) {
-      if (!userEmail) {
-        throw new Error("Email tidak ditemukan untuk booking ini.");
-      }
+      if (paymentStatus === PaymentStatus.completed) {
+        if (!userEmail) {
+          throw new Error("Email tidak ditemukan untuk booking ini.");
+        }
 
-      await sendBookingConfirmationEmail(userEmail, booking.id);
+        await sendBookingConfirmationEmail(userEmail, updatedBooking.id);
 
-      if (!booking.schedule) {
-        throw new Error("Jadwal tidak ditemukan.");
-      }
+        if (!updatedBooking.schedule) {
+          throw new Error("Jadwal tidak ditemukan.");
+        }
 
-      await scheduleDeletion(
-        booking.id,
-        booking.date,
-        booking.schedule.studio.category.slug
-      );
-    } else if (paymentStatus === PaymentStatus.failed) {
-      if (booking.schedule) {
-        await prisma.schedule.update({
-          where: { id: booking.schedule.id },
-          data: { available: true },
-        });
+        await cancelExistingDeletionJob(updatedBooking.id);
+        await scheduleDeletion(
+          updatedBooking.id,
+          updatedBooking.date,
+          updatedBooking.schedule.studio.category.slug
+        );
+      } else if (paymentStatus === PaymentStatus.failed) {
+        if (updatedBooking.schedule) {
+          await prisma.schedule.update({
+            where: { id: updatedBooking.schedule.id },
+            data: { available: true },
+          });
 
-        await prisma.booking.update({
-          where: { id: booking.id },
-          data: { isArchived: true },
-        });
+          await prisma.booking.update({
+            where: { id: updatedBooking.id },
+            data: { isArchived: true },
+          });
 
-        if (userEmail) {
-          console.log(`Sending failure notification email to: ${userEmail}`);
-          await sendFailureNotificationEmail(
-            userEmail,
-            booking.id,
-            booking.user
-          );
+          if (userEmail) {
+            console.log(`Sending failure notification email to: ${userEmail}`);
+            await sendFailureNotificationEmail(
+              userEmail,
+              updatedBooking.id,
+              updatedBooking.user
+            );
+          }
         }
       }
-    }
+
+      return updatedBooking;
+    });
 
     return booking;
   } catch (error: unknown) {
@@ -463,6 +632,8 @@ export async function updateBookingPayment(payload: any) {
     }
   }
 }
+
+const scheduledJobs: Record<string, any> = {};
 
 async function scheduleDeletion(
   bookingId: string,
@@ -485,30 +656,57 @@ async function scheduleDeletion(
       return;
   }
 
+  const now = new Date();
   const bookingEndTime = new Date(
-    bookingDate.getTime() + deleteAfterMinutes * 60000
+    Math.max(now.getTime(), bookingDate.getTime()) + deleteAfterMinutes * 60000
   );
 
-  scheduleJob(bookingEndTime, async () => {
+  const studioKey = `${studioCategorySlug}-${bookingId}`;
+  if (scheduledJobs[studioKey]) {
+    console.warn(`Job untuk booking ${bookingId} sudah terjadwal.`);
+    return;
+  }
+
+  if (bookingEndTime <= now) {
+    console.warn("Tanggal sudah lewat. Job tidak dijadwalkan.");
+    return;
+  }
+
+  await cancelExistingDeletionJob(bookingId);
+
+  scheduledJobs[studioKey] = scheduleJob(bookingEndTime, async () => {
     try {
+      await prisma.studio.findMany({
+        where: { category: { slug: studioCategorySlug } },
+        include: { schedules: true },
+      });
+
       const booking = await prisma.booking.findUnique({
         where: { id: bookingId },
-        include: { user: true },
+        include: {
+          user: true,
+          schedule: {
+            include: {
+              studio: {
+                include: {
+                  category: true,
+                },
+              },
+            },
+          },
+        },
       });
 
       if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
-        console.warn("Booking not found or not completed.");
+        console.warn("Booking tidak ditemukan atau belum lengkap.");
         return;
       }
 
       const userEmail = booking.user?.email;
-      const userName = booking.user?.name;
+      const userName = booking.user?.name || "Pengguna";
 
       if (userEmail) {
-        await sendReviewRequestEmail(userEmail, bookingId, {
-          name: userName || "Pengguna",
-        });
-        console.log("Review request sent.");
+        await sendReviewRequestEmail(userEmail, bookingId, { name: userName });
 
         await prisma.booking.update({
           where: { id: bookingId },
@@ -523,8 +721,56 @@ async function scheduleDeletion(
           });
         }
       }
+
+      const studioName = booking.schedule.studio.name;
+      const studioCategory = booking.schedule.studio.category.name;
+      console.log(
+        `Pengarsipan booking untuk studio ${studioName} dengan kategori ${studioCategory} dijadwalkan pada ${bookingEndTime}.`
+      );
+
+      delete scheduledJobs[studioKey];
     } catch (error) {
       console.error("Error processing booking:", error);
     }
   });
 }
+
+async function cancelExistingDeletionJob(bookingId: string) {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        schedule: {
+          include: {
+            studio: {
+              include: {
+                category: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!booking) {
+      console.warn(`Booking dengan ID ${bookingId} tidak ditemukan.`);
+      return;
+    }
+
+    const studioCategorySlug = booking.schedule.studio.category.slug;
+    const studioKey = `${studioCategorySlug}-${bookingId}`;
+    const job = scheduledJobs[studioKey];
+
+    if (job) {
+      job.cancel();
+      delete scheduledJobs[studioKey];
+    }
+  } catch (error) {
+    console.error(
+      `Error saat membatalkan job untuk booking ${bookingId}:`,
+      error
+    );
+  }
+}
+
+export { scheduleDeletion, cancelExistingDeletionJob };
