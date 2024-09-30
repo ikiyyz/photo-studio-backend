@@ -43,7 +43,7 @@ model User {
     id          String   @id @default(uuid())
     name        String
     email       String   @unique
-    phoneNumber String   @unique
+    phoneNumber String
     password    String
     googleId    String?
     profile     Profile?
