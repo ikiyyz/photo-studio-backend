@@ -45,7 +45,7 @@ router.get(
 router.get(
   "/auth/google/callback",
   passport.authenticate("google", {
-    failureRedirect: `${FRONTEND_URL}/register?error=authentication_failed`,
+    failureRedirect: `${FRONTEND_URL}/login?error=authentication_failed`,
     session: false,
   }),
   (req: Request, res: Response) => {
@@ -56,12 +56,8 @@ router.get(
         JWT_SECRET,
         { expiresIn: "30d" }
       );
-
-      res.redirect(
-        `${FRONTEND_URL}/?token=${token}&name=${user.name}&email=${user.email}`
-      );
-    } else {
-      res.redirect(`${FRONTEND_URL}/register?error=authentication_failed`);
+      const redirectUrl = `${FRONTEND_URL}/?token=${token}`;
+      res.redirect(redirectUrl);
     }
   }
 );

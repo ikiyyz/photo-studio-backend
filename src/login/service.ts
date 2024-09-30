@@ -1,15 +1,13 @@
-import prisma from "../lib/db";
-import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
-import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import prisma from "../lib/db";
+import passport from "passport";
 
 const JWT_SECRET = process.env.JWT_SECRET as string;
-const CLIENT_ID = process.env.CLIENT_ID as string;
-const CLIENT_SECRET = process.env.CLIENT_SECRET as string;
 
-if (!JWT_SECRET || !CLIENT_ID || !CLIENT_SECRET) {
-  throw new Error("Environment variables must be defined");
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET tidak didefinisikan dalam variabel lingkungan");
 }
 
 // Google OAuth
@@ -62,34 +60,26 @@ export async function authenticateUser(
   isGoogleLogin: boolean = false
 ) {
   try {
-    let user;
+    if (!isValidEmailFormat(email)) {
+      return {
+        status: 400,
+        message: "Format email tidak valid. Periksa kembali alamat email Anda.",
+      };
+    }
 
-    if (isGoogleLogin) {
-      user = await prisma.user.findUnique({ where: { email } });
-      if (!user) {
-        return {
-          status: 302,
-          message: "User tidak ditemukan, arahkan ke pendaftaran.",
-          redirectUrl: "/register",
-        };
-      }
-    } else {
-      if (!isValidEmailFormat(email)) {
-        return {
-          status: 400,
-          message:
-            "Format email tidak valid. Periksa kembali alamat email Anda.",
-        };
-      }
+    let user = await prisma.user.findUnique({ where: { email } });
 
-      user = await prisma.user.findUnique({ where: { email } });
-      if (!user) {
-        return {
-          status: 400,
-          message: "Email tidak terdaftar. Periksa kembali alamat email Anda.",
-        };
-      }
+    if (!user) {
+      return {
+        status: isGoogleLogin ? 302 : 400,
+        message: isGoogleLogin
+          ? "User tidak ditemukan, arahkan ke pendaftaran."
+          : "Email tidak terdaftar. Periksa kembali alamat email Anda.",
+        redirectUrl: isGoogleLogin ? "/register" : undefined,
+      };
+    }
 
+    if (!isGoogleLogin) {
       const isValidPassword = await bcrypt.compare(password, user.password);
       if (!isValidPassword) {
         return {
@@ -117,14 +107,15 @@ export async function authenticateUser(
 
 export async function authenticateGoogleUser(profile: any) {
   try {
+    const email = profile.emails[0].value;
     const user = await prisma.user.upsert({
-      where: { email: profile.emails[0].value },
+      where: { email },
       update: {
         googleId: profile.id,
         name: profile.displayName,
       },
       create: {
-        email: profile.emails[0].value,
+        email,
         googleId: profile.id,
         name: profile.displayName,
         password: "",

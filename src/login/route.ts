@@ -1,7 +1,7 @@
 import express, { Request, Response } from "express";
+import { authenticateUser } from "./service";
 import passport from "passport";
 import jwt from "jsonwebtoken";
-import { authenticateUser } from "./service";
 
 const router = express.Router();
 
@@ -47,10 +47,8 @@ router.get(
         JWT_SECRET,
         { expiresIn: "30d" }
       );
-      // Kirim token ke frontend dan sertakan informasi profil
-      res.redirect(
-        `${FRONTEND_URL}/login?token=${token}&name=${user.name}&email=${user.email}`
-      );
+      const redirectUrl = `${FRONTEND_URL}/?token=${token}`;
+      res.redirect(redirectUrl);
     }
   }
 );
