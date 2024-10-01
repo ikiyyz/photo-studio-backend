@@ -18,6 +18,34 @@ if (!WEBHOOK_TOKEN) {
   throw new Error("Environment variables must be defined");
 }
 
+router.get("/bookings", async (req: Request, res: Response) => {
+  try {
+    const bookings = await prisma.booking.findMany({
+      include: {
+        user: true,
+        schedule: {
+          include: {
+            studio: {
+              include: {
+                category: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!bookings.length) {
+      return res.status(404).json({ error: "Tidak ada booking ditemukan." });
+    }
+
+    res.status(200).json(bookings);
+  } catch (error) {
+    console.error("Error fetching bookings:", error);
+    res.status(500).json({ error: "Error fetching bookings" });
+  }
+});
+
 router.post("/bookings", async (req: Request, res: Response) => {
   const {
     scheduleId,
