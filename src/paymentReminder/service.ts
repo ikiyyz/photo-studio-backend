@@ -114,19 +114,43 @@ async function sendPaymentReminderEmail(bookingId: string) {
       }
     }
 
-    const now = new Date();
-    const expirationDate = new Date(now);
-    expirationDate.setHours(now.getHours() + 24);
+    const bookingStartTime = new Date(booking.date);
+    const expirationDate = new Date();
+    expirationDate.setHours(expirationDate.getHours() + 24);
 
-    const formattedDate: string = expirationDate.toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-    });
-    const formattedTime: string = expirationDate.toLocaleTimeString("id-ID", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
+    // format waktu jatuh tempo
+    const formattedExpirationDate: string = expirationDate.toLocaleDateString(
+      "id-ID",
+      {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }
+    );
+    const formattedExpirationTime: string = expirationDate.toLocaleTimeString(
+      "id-ID",
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+      }
+    );
+
+    //format tanggal booking
+    const formattedBookingDate: string = bookingStartTime.toLocaleDateString(
+      "id-ID",
+      {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }
+    );
+    const formattedBookingTime: string = bookingStartTime.toLocaleTimeString(
+      "id-ID",
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+      }
+    );
 
     const { schedule, user } = booking;
     const { studio } = schedule;
@@ -234,7 +258,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                           <td class="m_-6091996035279814832es-m-p0l" bgcolor="#ffffff" align="center" style="Margin:0;padding-bottom:5px;padding-right:5px;padding-top:10px;padding-left:20px">
                             <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#3d3d3d;font-size:14px;font-weight:400">Hai, ${
                               user.name
-                            }! Kami telah menerima pesanan Anda untuk Photo Studio pada ${formattedDate} ${formattedTime}. Pembayaran saat ini masih pending. Mohon segera selesaikan agar studio siap sesuai jadwal. Terima kasih.</p>
+                            }! Kami telah menerima pesanan Anda untuk Photo Studio pada ${formattedBookingDate} ${formattedBookingTime}. Pembayaran saat ini masih pending. Mohon segera selesaikan agar studio siap sesuai jadwal. Terima kasih.</p>
                             <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:21px;color:#3d3d3d;font-size:14px;font-weight:400"><br></p>
                           </td>
                         </tr>
@@ -252,7 +276,7 @@ async function sendPaymentReminderEmail(bookingId: string) {
                         </tr>
                         <tr style="border-collapse:collapse">
                           <td class="m_-675733801607683324es-m-p0l" bgcolor="#ffffff" align="center" style="Margin:0;padding-top:5px;padding-bottom:5px;padding-right:5px;padding-left:20px">
-                            <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#e84855;font-size:12px;font-weight:700">Jatuh Tempo pada ${formattedDate} ${formattedTime}</p>
+                            <p style="Margin:0;font-family:helvetica,'helvetica neue',arial,verdana,sans-serif;line-height:18px;color:#e84855;font-size:12px;font-weight:700">Jatuh Tempo pada ${formattedExpirationDate} ${formattedExpirationTime}</p>
                           </td>
                         </tr>
                         <tr style="border-collapse:collapse">

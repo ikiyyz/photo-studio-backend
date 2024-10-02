@@ -89,14 +89,6 @@ async function sendBookingConfirmationEmail(email: string, bookingId: string) {
       };
     }
 
-    if (booking.paymentStatus !== "completed") {
-      await sendPaymentReminderEmail(bookingId);
-      return {
-        status: "pending_payment",
-        emailSent: false,
-      };
-    }
-
     function formatCurrency(amount: number): string {
       return amount.toLocaleString("id-ID", {
         style: "currency",

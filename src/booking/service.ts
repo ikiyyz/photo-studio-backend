@@ -674,39 +674,44 @@ async function scheduleDeletion(
 
   await cancelExistingDeletionJob(bookingId);
 
-  scheduledJobs[studioKey] = scheduleJob(bookingEndTime, async () => {
-    try {
-      await prisma.studio.findMany({
-        where: { category: { slug: studioCategorySlug } },
-        include: { schedules: true },
-      });
+  scheduledJobs[studioKey] = {
+    job: scheduleJob(bookingEndTime, async () => {
+      try {
+        await prisma.studio.findMany({
+          where: { category: { slug: studioCategorySlug } },
+          include: { schedules: true },
+        });
 
-      const booking = await prisma.booking.findUnique({
-        where: { id: bookingId },
-        include: {
-          user: true,
-          schedule: {
-            include: {
-              studio: {
-                include: {
-                  category: true,
+        const booking = await prisma.booking.findUnique({
+          where: { id: bookingId },
+          include: {
+            user: true,
+            schedule: {
+              include: {
+                studio: {
+                  include: {
+                    category: true,
+                  },
                 },
               },
             },
           },
-        },
-      });
+        });
 
-      if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
-        console.warn("Booking tidak ditemukan atau belum lengkap.");
-        return;
-      }
+        if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
+          console.warn("Booking tidak ditemukan atau belum lengkap.");
+          return;
+        }
 
-      const userEmail = booking.user?.email;
-      const userName = booking.user?.name || "Pengguna";
+        const userEmail = booking.user?.email;
+        const userName = booking.user?.name || "Pengguna";
 
-      if (userEmail) {
-        await sendReviewRequestEmail(userEmail, bookingId, { name: userName });
+        if (userEmail && !scheduledJobs[studioKey].emailSent) {
+          await sendReviewRequestEmail(userEmail, bookingId, {
+            name: userName,
+          });
+          scheduledJobs[studioKey].emailSent = true;
+        }
 
         await prisma.booking.update({
           where: { id: bookingId },
@@ -720,19 +725,20 @@ async function scheduleDeletion(
             data: { available: true },
           });
         }
+
+        const studioName = booking.schedule.studio.name;
+        const studioCategory = booking.schedule.studio.category.name;
+        console.log(
+          `Pengarsipan booking untuk studio ${studioName} dengan kategori ${studioCategory} dijadwalkan pada ${bookingEndTime}.`
+        );
+
+        delete scheduledJobs[studioKey];
+      } catch (error) {
+        console.error("Error processing booking:", error);
       }
-
-      const studioName = booking.schedule.studio.name;
-      const studioCategory = booking.schedule.studio.category.name;
-      console.log(
-        `Pengarsipan booking untuk studio ${studioName} dengan kategori ${studioCategory} dijadwalkan pada ${bookingEndTime}.`
-      );
-
-      delete scheduledJobs[studioKey];
-    } catch (error) {
-      console.error("Error processing booking:", error);
-    }
-  });
+    }),
+    emailSent: false,
+  };
 }
 
 async function cancelExistingDeletionJob(bookingId: string) {
@@ -761,8 +767,8 @@ async function cancelExistingDeletionJob(bookingId: string) {
     const studioKey = `${studioCategorySlug}-${bookingId}`;
     const job = scheduledJobs[studioKey];
 
-    if (job) {
-      job.cancel();
+    if (job && job.job && typeof job.job.cancel === "function") {
+      job.job.cancel();
       delete scheduledJobs[studioKey];
     }
   } catch (error) {
@@ -772,5 +778,3 @@ async function cancelExistingDeletionJob(bookingId: string) {
     );
   }
 }
-
-export { scheduleDeletion, cancelExistingDeletionJob };
