@@ -5,6 +5,15 @@ enum DiscountType {
   flat = "flat",
 }
 
+export const getAllVouchers = async () => {
+  try {
+    const vouchers = await prisma.voucher.findMany();
+    return vouchers;
+  } catch (error) {
+    throw new Error("Error fetching vouchers");
+  }
+};
+
 export async function createVoucher(
   code: string,
   discountType: DiscountType,

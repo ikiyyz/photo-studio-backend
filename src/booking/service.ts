@@ -1,4 +1,5 @@
 import prisma from "../lib/db";
+import { Voucher } from "@prisma/client";
 import jwt, { JwtPayload } from "jsonwebtoken";
 import axios from "axios";
 import { scheduleJob as nodeScheduleJob } from "node-schedule";
@@ -263,32 +264,69 @@ export async function createBooking(
     }
 
     let amount = schedule.studio.pricePerSession;
-    let discountApplied: number | null = null;
-    let finalPrice = amount;
-
-    if (data.voucherId) {
-      const voucher = await prisma.voucher.findUnique({
-        where: { id: data.voucherId },
-      });
-
-      if (voucher && voucher.expirationDate > new Date()) {
-        if (voucher.discountType === DiscountType.percentage) {
-          discountApplied = (amount * voucher.discountValue) / 100;
-        } else if (voucher.discountType === DiscountType.flat) {
-          discountApplied = voucher.discountValue;
-        } else {
-          throw new Error("Tipe diskon tidak valid");
-        }
-        finalPrice -= discountApplied;
-      }
-    }
 
     if (data.extraPeople && schedule.studio.extraPersonCharge) {
-      finalPrice += data.extraPeople * (schedule.studio.extraPersonCharge || 0);
+      amount += data.extraPeople * (schedule.studio.extraPersonCharge || 0);
     }
 
     if (data.printPhoto && schedule.studio.printCost) {
-      finalPrice += data.printPhoto * (schedule.studio.printCost || 0);
+      amount += data.printPhoto * (schedule.studio.printCost || 0);
+    }
+
+    let discountApplied: number | null = null;
+    let voucher: Voucher | null = null;
+    let finalPrice = amount;
+
+    // voucher
+    if (data.voucherId) {
+      voucher = await prisma.voucher.findUnique({
+        where: { id: data.voucherId },
+        include: {
+          category: true,
+          Booking: true,
+        },
+      });
+      if (!voucher) {
+        throw new Error(`Voucher tidak ditemukan`);
+      }
+
+      if (new Date() > voucher.expirationDate) {
+        throw new Error("Voucher kedaluwarsa");
+      }
+
+      if (
+        voucher.maxUsage !== null &&
+        voucher.currentUsage >= voucher.maxUsage
+      ) {
+        throw new Error("Batas penggunaan voucher tercapai");
+      }
+
+      if (amount < voucher.minimumPurchaseAmount) {
+        throw new Error(`Pembelian tidak memenuhi syarat minimum`);
+      }
+
+      if (
+        voucher.categoryId &&
+        schedule.studio.category.id !== voucher.categoryId
+      ) {
+        throw new Error(`Voucher tidak berlaku untuk kategori studio ini`);
+      }
+
+      if (voucher.discountType === DiscountType.percentage) {
+        discountApplied = (amount * voucher.discountValue) / 100;
+      } else if (voucher.discountType === DiscountType.flat) {
+        discountApplied = voucher.discountValue;
+      } else {
+        throw new Error("Tipe diskon tidak valid");
+      }
+
+      discountApplied = Math.min(discountApplied, amount);
+      finalPrice -= discountApplied;
+
+      await prisma.voucher.update({
+        where: { id: voucher.id },
+        data: { currentUsage: { increment: 1 } },
+      });
     }
 
     const booking = await prisma.booking.create({
@@ -397,7 +435,9 @@ export async function createBooking(
       });
     }
 
-    let description = `Pembayaran: ${schedule.studio.name} - ${schedule.studio.category.name}`;
+    let description = `Pembayaran: ${schedule.studio.name} (${
+      schedule.studio.category.name
+    }) - ${formatCurrency(schedule.studio.pricePerSession)}`;
 
     if (data.extraPeople) {
       const extraPeopleCharge = schedule.studio.extraPersonCharge ?? 0;
@@ -595,6 +635,26 @@ export async function updateBookingPayment(payload: any) {
           updatedBooking.date,
           updatedBooking.schedule.studio.category.slug
         );
+
+        await prisma.history.create({
+          data: {
+            userId: updatedBooking.userId,
+            bookingId: updatedBooking.id,
+            action: "PAYMENT_COMPLETED",
+            description: `Booking ID: ${updatedBooking.id} berhasil dibayar`,
+          },
+        });
+
+        const verifiedBooking = await prisma.booking.findUnique({
+          where: { id: external_id },
+        });
+
+        if (verifiedBooking?.paymentStatus === PaymentStatus.completed) {
+          await prisma.booking.update({
+            where: { id: external_id },
+            data: { isArchived: true },
+          });
+        }
       } else if (paymentStatus === PaymentStatus.failed) {
         if (updatedBooking.schedule) {
           await prisma.schedule.update({

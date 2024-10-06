@@ -76,14 +76,14 @@ router.post("/bookings", async (req: Request, res: Response) => {
     if (voucherCode) {
       const voucher = await prisma.voucher.findUnique({
         where: { code: voucherCode },
+        include: {
+          category: true,
+          Booking: true,
+        },
       });
 
       if (!voucher) {
         return res.status(400).json({ error: "Voucher tidak valid" });
-      }
-
-      if (new Date() > voucher.expirationDate) {
-        return res.status(400).json({ error: "Voucher telah kedaluwarsa" });
       }
 
       voucherId = voucher.id;

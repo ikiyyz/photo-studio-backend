@@ -87,71 +87,62 @@ async function sendFailureNotificationEmail(
 
     const originalPrice = studio.pricePerSession || 0;
 
-    const discount = booking.discountApplied || 0;
-    const discountAppliedPrice = discount
-      ? originalPrice - discount
-      : originalPrice;
-
     const extraPeopleCharge =
       (booking.extraPeople || 0) * (studio.extraPersonCharge || 0);
-
     const printPhotoCharge =
       (booking.printPhoto || 0) * (studio.printCost || 0);
 
-    const finalPrice =
-      discountAppliedPrice + extraPeopleCharge + printPhotoCharge;
+    const finalPrice = originalPrice + extraPeopleCharge + printPhotoCharge;
 
-    let description = `Pembayaran: ${studio.name} (${studio.category.name})`;
+    let description = `Pembayaran: ${schedule.studio.name} (${
+      schedule.studio.category.name
+    }) - ${formatCurrency(schedule.studio.pricePerSession)}`;
 
     if (booking.extraPeople) {
       const extraPeopleCharge = studio.extraPersonCharge ?? 0;
-      description += `
-            | Tambahan Orang: ${booking.extraPeople} x ${formatCurrency(
-        extraPeopleCharge
-      )} = $ ${formatCurrency(printPhotoCharge)}${formatCurrency(
+      description += ` | Tambahan Orang: ${
+        booking.extraPeople
+      } x ${formatCurrency(extraPeopleCharge)} = ${formatCurrency(
         booking.extraPeople * extraPeopleCharge
-      )}
-          `;
+      )}`;
     }
 
     if (booking.printPhoto) {
       const printPhotoCharge = studio.printCost ?? 0;
-      description += `
-            | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
+      description += ` | Tambahan Cetak Foto: ${booking.printPhoto} paket (${
         studio.inclusions
       }) x ${formatCurrency(printPhotoCharge)} = ${formatCurrency(
         booking.printPhoto * printPhotoCharge
-      )}
-          `;
+      )}`;
     }
 
-    if (booking.voucherId && discountAppliedPrice) {
+    let discountAmount: number = 0;
+
+    if (booking.voucherId) {
       const voucher = await prisma.voucher.findUnique({
         where: { id: booking.voucherId },
       });
 
       if (!voucher) {
-        throw new Error("Voucher tidak ditemukan.");
+        throw new Error("Voucher tidak valid.");
       }
-
-      let discountAmount: number;
 
       if (voucher.discountType === DiscountType.percentage) {
-        discountAmount = (originalPrice * voucher.discountValue) / 100;
-        description += `
-            | Diskon ${voucher.code}: ${
+        discountAmount = (finalPrice * voucher.discountValue) / 100;
+        description += ` | Diskon ${voucher.code} (${
           voucher.discountValue
-        }% = ${formatCurrency(discountAmount)}
-          `;
+        }%): ${formatCurrency(discountAmount)}`;
       } else if (voucher.discountType === DiscountType.flat) {
         discountAmount = voucher.discountValue;
-        description += `
-            | Diskon ${voucher.code}: Flat ${formatCurrency(discountAmount)} 
-          `;
+        description += ` | Diskon ${voucher.code} (Flat: ${formatCurrency(
+          discountAmount
+        )}): ${formatCurrency(discountAmount)}`;
       } else {
-        throw new Error("Tipe diskon tidak valid");
+        throw new Error("Tipe diskon tidak valid.");
       }
     }
+
+    const totalPrice = finalPrice - discountAmount;
 
     const mailOptions = {
       from: EMAIL_USER,
@@ -205,14 +196,14 @@ async function sendFailureNotificationEmail(
                                             </div>
                                             <div style="font-weight:400;font-size:12px;line-height:18px;">
                                               ${
-                                                formatCurrency(finalPrice) ||
+                                                formatCurrency(totalPrice) ||
                                                 "Unknown Price"
                                               }
                                             </div>
                                           </td>
                                           <td width="28%" style="padding:0;Margin:0;padding-top:10px;padding-bottom:10px;vertical-align:top;font-weight:400;font-size:14px;line-height:19px;text-align:right;" align="right">
                                             ${
-                                              formatCurrency(finalPrice) ||
+                                              formatCurrency(totalPrice) ||
                                               "Unknown Price"
                                             }
                                           </td>
@@ -238,7 +229,7 @@ async function sendFailureNotificationEmail(
                                           </td>
                                           <td style="padding:0;Margin:0;padding-top:5px;padding-bottom:5px;text-align:right;font-weight:700;font-size:20px;line-height:30px;">
                                             ${
-                                              formatCurrency(finalPrice) ||
+                                              formatCurrency(totalPrice) ||
                                               "Unknown Price"
                                             }
                                           </td>

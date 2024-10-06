@@ -62,11 +62,11 @@ model StudioCategory {
     name String
     slug String @unique
 
-    studios Studio[]
+    studios  Studio[]
+    Vouchers Voucher[]
 
-    createdAt DateTime  @default(now())
-    updatedAt DateTime  @default(now())
-    Voucher   Voucher[]
+    createdAt DateTime @default(now())
+    updatedAt DateTime @default(now())
 }
 
 model Studio {
@@ -147,6 +147,7 @@ model Booking {
 
     paymentReminder     PaymentReminder?
     bookingConfirmation BookingConfirmation?
+    History             History[]
 }
 
 model Review {
@@ -165,14 +166,16 @@ model Review {
 }
 
 model History {
-    id          String @id @default(uuid())
+    id          String   @id @default(uuid())
     userId      String
-    user        User   @relation(fields: [userId], references: [id])
+    user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    bookingId   String?
+    booking     Booking? @relation(fields: [bookingId], references: [id], onDelete: Cascade)
     action      String
     description String
 
     createdAt DateTime @default(now())
-    updatedAt DateTime @updatedAt
+    updatedAt DateTime @default(now())
 }
 
 model PaymentReminder {
