@@ -21,7 +21,7 @@ export async function createVoucher(
   expirationDate: Date,
   minimumPurchaseAmount: number,
   maxUsage: number | null,
-  categoryId: string
+  categoryId?: string
 ) {
   try {
     const voucher = await prisma.voucher.create({
@@ -32,7 +32,7 @@ export async function createVoucher(
         expirationDate,
         minimumPurchaseAmount,
         maxUsage,
-        categoryId,
+        categoryId: categoryId || null,
       },
     });
     return voucher;
