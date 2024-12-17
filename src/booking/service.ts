@@ -200,12 +200,39 @@ export async function createBooking(
       throw new Error("Waktu booking tidak sesuai dengan jam buka studio.");
     }
 
-    // meriksa ketersedian studio bardasarkan kategori
+    // meriksa ketersediaan studio berdasarkan kategori
     const studioCategorySlug = schedule.studio.category.slug;
+    let durationMinutes: number;
+    switch (studioCategorySlug) {
+      case "small-studio":
+        durationMinutes = 15;
+        break;
+      case "medium-studio":
+        durationMinutes = 25;
+        break;
+      case "large-studio":
+        durationMinutes = 45;
+        break;
+      default:
+        throw new Error("Kategori studio tidak valid");
+    }
+
+    const proposedBookingStartTime = new Date(bookingDate);
+    const bookingEndTime = new Date(
+      proposedBookingStartTime.getTime() + durationMinutes * 60000
+    );
+
+    const dayStart = new Date(bookingDate);
+    dayStart.setHours(0, 0, 0, 0);
+    const dayEnd = new Date(bookingDate);
+    dayEnd.setHours(23, 59, 59, 999);
 
     const existingBookings = await prisma.booking.findMany({
       where: {
-        date: bookingDate,
+        date: {
+          gte: dayStart,
+          lte: dayEnd,
+        },
         paymentStatus: {
           in: [PaymentStatus.completed, PaymentStatus.pending],
         },
@@ -218,16 +245,40 @@ export async function createBooking(
         },
       },
       include: {
-        schedule: {
-          include: {
-            studio: true,
-          },
-        },
+        schedule: true,
       },
     });
 
-    if (existingBookings.length > 0) {
-      throw new Error(`Waktu ini telah terisi, Silakan pilih waktu lain.`);
+    // meriksa tumpang tindih waktu
+    const isOverlapping = (
+      start1: Date,
+      end1: Date,
+      start2: Date,
+      end2: Date
+    ) => {
+      return (
+        (start1 < end2 && end1 > start2) ||
+        Math.abs(start1.getTime() - end2.getTime()) < 60000 ||
+        Math.abs(end1.getTime() - start2.getTime()) < 60000
+      );
+    };
+
+    for (const booking of existingBookings) {
+      const existingStartTime = new Date(booking.date);
+      const existingEndTime = new Date(
+        existingStartTime.getTime() + durationMinutes * 60000
+      );
+
+      if (
+        isOverlapping(
+          proposedBookingStartTime,
+          bookingEndTime,
+          existingStartTime,
+          existingEndTime
+        )
+      ) {
+        throw new Error(`Waktu ini telah terisi, Silakan pilih waktu lain`);
+      }
     }
 
     const studioCategory = schedule.studio.category.name.toLowerCase();
@@ -507,7 +558,7 @@ export async function createBooking(
 
     await sendPaymentReminderEmail(booking.id);
 
-    await scheduleDeletion(
+    await scheduleArchival(
       booking.id,
       new Date(data.date),
       schedule.studio.category.slug
@@ -630,29 +681,25 @@ export async function updateBookingPayment(payload: any) {
         }
 
         await cancelExistingDeletionJob(updatedBooking.id);
-        await scheduleDeletion(
+        await scheduleArchival(
           updatedBooking.id,
           updatedBooking.date,
           updatedBooking.schedule.studio.category.slug
         );
-
-        await prisma.history.create({
-          data: {
-            userId: updatedBooking.userId,
-            bookingId: updatedBooking.id,
-            action: "PAYMENT_COMPLETED",
-            description: `Booking ID: ${updatedBooking.id} berhasil dibayar`,
-          },
-        });
 
         const verifiedBooking = await prisma.booking.findUnique({
           where: { id: external_id },
         });
 
         if (verifiedBooking?.paymentStatus === PaymentStatus.completed) {
-          await prisma.booking.update({
-            where: { id: external_id },
-            data: { isArchived: true },
+          // simpan pembayaran sukses
+          await prisma.history.create({
+            data: {
+              userId: updatedBooking.userId,
+              bookingId: updatedBooking.id,
+              action: "PAYMENT_COMPLETED",
+              description: `Booking ID: ${updatedBooking.id} Berhasil Dibayar`,
+            },
           });
         }
       } else if (paymentStatus === PaymentStatus.failed) {
@@ -695,21 +742,21 @@ export async function updateBookingPayment(payload: any) {
 
 const scheduledJobs: Record<string, any> = {};
 
-async function scheduleDeletion(
+async function scheduleArchival(
   bookingId: string,
   bookingDate: Date,
   studioCategorySlug: string
 ) {
-  let deleteAfterMinutes: number;
+  let archiveDurationMinutes: number;
   switch (studioCategorySlug) {
     case "small-studio":
-      deleteAfterMinutes = 15;
+      archiveDurationMinutes = 15;
       break;
     case "medium-studio":
-      deleteAfterMinutes = 25;
+      archiveDurationMinutes = 25;
       break;
     case "large-studio":
-      deleteAfterMinutes = 45;
+      archiveDurationMinutes = 45;
       break;
     default:
       console.error("Invalid studio category slug");
@@ -718,7 +765,8 @@ async function scheduleDeletion(
 
   const now = new Date();
   const bookingEndTime = new Date(
-    Math.max(now.getTime(), bookingDate.getTime()) + deleteAfterMinutes * 60000
+    Math.max(now.getTime(), bookingDate.getTime()) +
+      archiveDurationMinutes * 60000
   );
 
   const studioKey = `${studioCategorySlug}-${bookingId}`;
@@ -758,39 +806,41 @@ async function scheduleDeletion(
           },
         });
 
-        if (!booking || booking.paymentStatus !== PaymentStatus.completed) {
-          console.warn("Booking tidak ditemukan atau belum lengkap.");
+        if (!booking) {
+          console.warn("Booking tidak ditemukan");
           return;
         }
 
         const userEmail = booking.user?.email;
         const userName = booking.user?.name || "Pengguna";
 
-        if (userEmail && !scheduledJobs[studioKey].emailSent) {
-          await sendReviewRequestEmail(userEmail, bookingId, {
-            name: userName,
+        if (booking.paymentStatus === PaymentStatus.completed) {
+          if (userEmail && !scheduledJobs[studioKey].emailSent) {
+            await sendReviewRequestEmail(userEmail, bookingId, {
+              name: userName,
+            });
+            scheduledJobs[studioKey].emailSent = true;
+          }
+
+          await prisma.booking.update({
+            where: { id: bookingId },
+            data: { isArchived: true },
           });
-          scheduledJobs[studioKey].emailSent = true;
+          console.log("Booking archived.");
+
+          if (booking.scheduleId) {
+            await prisma.schedule.update({
+              where: { id: booking.scheduleId },
+              data: { available: true },
+            });
+          }
+
+          const studioName = booking.schedule.studio.name;
+          const studioCategory = booking.schedule.studio.category.name;
+          console.log(
+            `Pengarsipan booking untuk studio ${studioName} dengan kategori ${studioCategory} dijadwalkan pada ${bookingEndTime}.`
+          );
         }
-
-        await prisma.booking.update({
-          where: { id: bookingId },
-          data: { isArchived: true },
-        });
-        console.log("Booking archived.");
-
-        if (booking.scheduleId) {
-          await prisma.schedule.update({
-            where: { id: booking.scheduleId },
-            data: { available: true },
-          });
-        }
-
-        const studioName = booking.schedule.studio.name;
-        const studioCategory = booking.schedule.studio.category.name;
-        console.log(
-          `Pengarsipan booking untuk studio ${studioName} dengan kategori ${studioCategory} dijadwalkan pada ${bookingEndTime}.`
-        );
 
         delete scheduledJobs[studioKey];
       } catch (error) {
